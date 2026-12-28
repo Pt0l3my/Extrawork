@@ -1,0 +1,13 @@
+{# The bath, wash or private moment this character is having (Immersive Nudity). The decorator answers with one sentence, and with nothing when there is none. #}
+{% if render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" or render_mode == "dialogue_target" %}
+{% set _routine_now = immersivenudity_now(actorUUID) %}
+{% if render_mode == "dialogue_target" %}
+{# Described to someone else: only when that is known to be a grown-up, and not when their own description has the same sentence. #}
+{% set _routine_hears = "" %}
+{% if exists("npc") and existsIn(npc, "UUID") %}{% if npc.UUID != actorUUID and immersivenudity_now(npc.UUID) != _routine_now %}{% set _routine_hears = immersivenudity_grown(npc.UUID) %}{% endif %}{% endif %}
+{% if _routine_hears != "yes" %}{% set _routine_now = "" %}{% endif %}
+{% endif %}
+{% if isString(_routine_now) and length(_routine_now) > 0 %}
+- {{ _routine_now }}
+{% endif %}
+{% endif %}

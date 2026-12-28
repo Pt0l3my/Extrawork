@@ -1,0 +1,25 @@
+version: 2
+name: WashUp
+label: wash up
+summary: "Go and wash at a basin or by the water nearby right now."
+description: >
+  Leave what you are doing, find a basin or a quiet spot by the water, and wash. Use it only when you have decided to
+  wash right now, of your own accord or because it was suggested and you agreed. Do NOT use it when washing is only
+  talked about or put off until later.
+category: world
+risk: normal
+group: immersive_nudity_routine
+exclusive: true
+nativeHandler: ImmersiveNudity.Wash
+enabled: true
+defaultPriority: 3
+availableForVirtualNpc: false
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: is_in_combat
+        arguments: [currentActor]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: AND
+    required: true

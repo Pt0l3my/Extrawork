@@ -1,0 +1,24 @@
+version: 2
+name: VisitThePrivy
+label: visit the privy
+summary: "Excuse yourself and go to the privy, or somewhere out of sight, right now."
+description: >
+  Excuse yourself and go to a privy, or somewhere out of sight when there is none. Use it only when you have to go right
+  now and say so, or leave the conversation for it. Do NOT use it as a joke, an insult or an excuse you don't mean.
+category: world
+risk: normal
+group: immersive_nudity_routine
+exclusive: true
+nativeHandler: ImmersiveNudity.Privy
+enabled: true
+defaultPriority: 2
+availableForVirtualNpc: false
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: is_in_combat
+        arguments: [currentActor]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: AND
+    required: true

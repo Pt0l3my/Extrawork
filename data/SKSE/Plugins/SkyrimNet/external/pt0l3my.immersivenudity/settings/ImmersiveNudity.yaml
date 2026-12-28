@@ -1,0 +1,99 @@
+# The bridge's page under Settings > Plugins. ImmersiveNuditySkyrimNet.dll reads every key with
+# PublicGetPluginConfigValue("ImmersiveNudity", key, default); each default here must equal the DLL's
+# (tools/check_content.py compares them). The player's own values stay in SkyrimNet's config, never here.
+
+plugin:
+  name: "ImmersiveNudity"
+  version: "0.1.0"
+  description: "What NPCs are told of the baths, washes and private moments of Immersive Nudity, who else gets to know, and whether NPCs may decide on one themselves. Children are never part of any of it, whatever is set here."
+
+schema:
+  fields:
+    - name: "Tell SkyrimNet about Immersive Nudity"
+      path: "enabled"
+      type: "bool"
+      description: "Turns the bridge on or off. Immersive Nudity itself works the same either way."
+      defaultValue: true
+      category: "General"
+    - name: "Private details"
+      path: "privateDetails"
+      type: "select"
+      description: "Blurred keeps to polite words. Plain says that someone undresses or relieves themselves. Left out tells nothing of visits to the privy."
+      defaultValue: "Blurred"
+      options:
+        - Blurred
+        - Plain
+        - Left out
+      category: "General"
+
+    - name: "Baths"
+      path: "tellBaths"
+      type: "bool"
+      description: "Tells when someone starts to bathe, finishes, or breaks off."
+      defaultValue: true
+      category: "What is told"
+    - name: "Washing"
+      path: "tellWashing"
+      type: "bool"
+      description: "Tells when someone starts to wash, finishes, or breaks off."
+      defaultValue: true
+      category: "What is told"
+    - name: "Private moments"
+      path: "tellPrivy"
+      type: "bool"
+      description: "Tells when someone uses the privy, the commode or a chamber pot, or slips out of sight, and when someone walks in on them."
+      defaultValue: true
+      category: "What is told"
+    - name: "Your own visits"
+      path: "tellPlayer"
+      type: "bool"
+      description: "Tells the same when you sit on a privy seat or commode of the mod yourself."
+      defaultValue: true
+      category: "What is told"
+
+    - name: "Who gets to know"
+      path: "whoKnows"
+      type: "select"
+      description: "Whoever can see it adds everyone awake, near and in line of sight. Only the one concerned keeps it to them, and to whoever walks in."
+      defaultValue: "Whoever can see it"
+      options:
+        - Whoever can see it
+        - Only the one concerned
+      category: "Who knows"
+    - name: "How far others can see"
+      path: "witnessRange"
+      type: "int"
+      description: "In game units; 1500 is about 21 metres."
+      defaultValue: 1500
+      min: 200
+      max: 6000
+      category: "Who knows"
+
+    - name: "Answer when walked in on"
+      path: "answers"
+      type: "bool"
+      description: "An NPC someone walks in on says something about it. Each answer is one reply from your dialogue model."
+      defaultValue: true
+      category: "Answers"
+    - name: "Seconds between answers"
+      path: "answerCooldown"
+      type: "int"
+      description: "The least time from one spoken answer to the next. Events in between are still told."
+      defaultValue: 45
+      min: 5
+      max: 600
+      category: "Answers"
+
+    - name: "NPCs may decide themselves"
+      path: "actions"
+      type: "bool"
+      description: "Lets an NPC choose to take a bath, wash up or slip away during a conversation. Immersive Nudity still checks whether it can be done. Needs SkyrimNet 1.5 or later."
+      defaultValue: true
+      category: "Decisions"
+
+    - name: "Write events to the log"
+      path: "logEvents"
+      type: "bool"
+      description: "Writes each event to ImmersiveNuditySkyrimNet.log, for finding out what NPCs were told."
+      defaultValue: false
+      category: "Troubleshooting"

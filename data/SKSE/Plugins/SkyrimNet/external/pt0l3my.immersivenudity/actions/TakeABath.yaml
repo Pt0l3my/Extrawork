@@ -1,0 +1,25 @@
+version: 2
+name: TakeABath
+label: take a bath
+summary: "Go and bathe in a bath nearby right now."
+description: >
+  Leave what you are doing, go to a bath nearby, undress and bathe. Use it only when you have decided to bathe right
+  now, of your own accord or because it was suggested and you agreed. Do NOT use it when bathing is only talked about,
+  joked about or put off until later.
+category: world
+risk: normal
+group: immersive_nudity_routine
+exclusive: true
+nativeHandler: ImmersiveNudity.Bathe
+enabled: true
+defaultPriority: 3
+availableForVirtualNpc: false
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: is_in_combat
+        arguments: [currentActor]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: AND
+    required: true

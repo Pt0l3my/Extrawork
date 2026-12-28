@@ -1,0 +1,10 @@
+build*/
+vcpkg_installed/
+vcpkg-binaries/
+*.dll
+*.pdb
+*.zip
+*.log
+__pycache__/
+.vs/
+.vscode/

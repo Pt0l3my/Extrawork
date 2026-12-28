@@ -1,0 +1,17 @@
+{
+  "id": "pt0l3my.immersivenudity",
+  "type": "bundle",
+  "title": "Immersive Nudity for SkyrimNet",
+  "tagline": "NPCs know they are bathing, and who walked in.",
+  "description": "Tells SkyrimNet of the baths, washes and private moments Immersive Nudity gives NPCs, and lets NPCs decide to bathe, wash or slip away themselves. Private details are blurred unless you say otherwise on its settings page. Needs Immersive Nudity and the bridge's SKSE plugin, ImmersiveNuditySkyrimNet.dll.",
+  "author": "Pt0l3my",
+  "tags": [
+    "dialogue",
+    "immersion"
+  ],
+  "nsfw": true,
+  "icon": "droplets",
+  "version": "0.1.0",
+  "min_skyrimnet_version": "0.30.0",
+  "action_contract_version": 2
+}
