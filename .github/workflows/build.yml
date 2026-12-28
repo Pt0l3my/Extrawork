@@ -1,0 +1,143 @@
+name: Build
+
+# Touching You for SkyrimNet: its tests, its content and its DLL, kept as an installable zip in a draft release. A draft is seen
+# only by people who can write to this repository, so what is built can be looked over before anyone publishes it.
+on:
+  push:
+    branches: [touching-you]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false   # a first build keeps its libraries for the next: let it finish
+
+jobs:
+  core:
+    name: Core tests and content
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test the core
+        run: |
+          cmake -S . -B build
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+      - name: Check the manifests, settings pages, actions and prompts
+        run: |
+          pip install --quiet pyyaml==6.0.3 jinja2==3.1.6
+          python3 tools/check_content.py
+
+  windows:
+    name: DLL
+    needs: core
+    runs-on: windows-2022
+    permissions:
+      contents: write   # for the draft release
+    timeout-minutes: 90
+    env:
+      VCPKG_COMMIT_ID: 19780d9cdf84d0944cf9a318666703b89ab6629c
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}\vcpkg-binaries,readwrite
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+
+      - name: Restore built vcpkg packages
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}\vcpkg-binaries
+          key: vcpkg-${{ env.VCPKG_COMMIT_ID }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+          restore-keys: vcpkg-${{ env.VCPKG_COMMIT_ID }}-
+        id: packages
+
+      - run: mkdir -p vcpkg-binaries
+        shell: bash
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Set up vcpkg
+        uses: lukka/run-vcpkg@v11
+        with:
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotCache: true
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=cl `
+            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DVCPKG_TARGET_TRIPLET=x64-windows-static 2>&1 | Tee-Object configure.log
+          if ($LASTEXITCODE) {
+            Get-Content configure.log | Select-String "error|CMake Error" | Select-Object -First 8 | ForEach-Object { "::error::$($_.Line)" }
+            exit 1
+          }
+
+      - name: Keep built vcpkg packages
+        if: steps.packages.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}\vcpkg-binaries
+          key: ${{ steps.packages.outputs.cache-primary-key }}
+
+      - name: Build
+        shell: pwsh
+        run: |
+          cmake --build build -- -k 0 2>&1 | Tee-Object build.log
+          if ($LASTEXITCODE) {
+            # one annotation holds them all: GitHub keeps only ten a step
+            $lines = Get-Content build.log | Select-String "error [A-Z]+\d+" | ForEach-Object { $_.Line -replace "^.*?extrawork[\\/]", "" } | Select-Object -Unique -First 60
+            "::error::" + ($lines -join "%0A")
+            exit 1
+          }
+
+      - name: Test the core with this compiler
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Check the DLL's exports and its runtime
+        shell: pwsh
+        run: |
+          foreach ($name in @("TouchingYouSkyrimNet")) {
+            $dll = "build/$name.dll"
+            $exports = dumpbin /nologo /exports $dll | Out-String
+            foreach ($export in "SKSEPlugin_Load", "SKSEPlugin_Version") {
+              if ($exports -notmatch $export) { echo "::error::$name.dll doesn't export $export"; exit 1 }
+            }
+            $needs = dumpbin /nologo /dependents $dll | Out-String
+            if ($needs -match "(?i)MSVCP|VCRUNTIME|api-ms-win-crt|ucrtbase") { echo "::error::$name.dll isn't on the static runtime"; exit 1 }
+            $list = ([regex]::Matches($needs, "\S+\.dll") | ForEach-Object Value | Select-Object -Unique) -join ", "
+            echo "::notice::$name.dll exports what SKSE needs; it uses $list"
+          }
+
+      - name: Lay it out as a mod, and zip it
+        shell: bash
+        run: |
+          version=$(sed -n 's/^project([A-Za-z]* VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          echo "MOD_VERSION=$version" >> "$GITHUB_ENV"
+          mkdir -p mod/SKSE/Plugins
+          cp -r data/. mod/
+          cp build/TouchingYouSkyrimNet.dll build/TouchingYouSkyrimNet.pdb mod/SKSE/Plugins/
+          cp README.md "mod/TouchingYouSkyrimNet README.md"
+          cp THIRD-PARTY-NOTICES.md "mod/TouchingYouSkyrimNet THIRD-PARTY-NOTICES.md"
+          find mod -type f | sort
+          (cd mod && 7z a -tzip "../TouchingYouSkyrimNet-$version.zip" . > /dev/null)
+
+      - name: Keep the zip in a draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="touching-you-v$MOD_VERSION"; zip="TouchingYouSkyrimNet-$MOD_VERSION.zip"
+          draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          if [ "$draft" = false ]; then
+            echo "::notice::$tag is published already: raise the version to release this build"
+          elif [ "$draft" = true ]; then
+            gh release upload "$tag" "$zip" --clobber
+            gh release edit "$tag" --draft --target "$GITHUB_SHA"
+          else
+            gh release create "$tag" "$zip" --draft --target "$GITHUB_SHA" --title "Touching You for SkyrimNet $MOD_VERSION" --notes "Install the zip with Mod Organizer 2 or Vortex. Built from ${GITHUB_SHA:0:7}."
+          fi
+          echo "::notice::$zip $(sha256sum "$zip" | cut -d' ' -f1)"

@@ -1,0 +1,104 @@
+# The bridge's page under Settings > Plugins. TouchingYouSkyrimNet.dll reads every key with
+# PublicGetPluginConfigValue("TouchingYou", key, default); each default here must equal the DLL's
+# (tools/check_content.py compares them). The player's own values stay in SkyrimNet's config, never here.
+
+plugin:
+  name: "TouchingYou"
+  version: "0.1.0"
+  description: "What NPCs are told when you use Touching You on them, who else gets to know, and when they answer out loud. Children are never part of any of it, whatever is set here."
+
+schema:
+  fields:
+    - name: "Tell SkyrimNet about Touching You"
+      path: "enabled"
+      type: "bool"
+      description: "Turns the bridge on or off. Touching You itself works the same either way."
+      defaultValue: true
+      category: "General"
+    - name: "Intimate details"
+      path: "intimateDetails"
+      type: "select"
+      description: "Blurred says that a touch was intimate and no more. Plain names the part touched and the clothes taken off. Left out tells nothing intimate at all."
+      defaultValue: "Blurred"
+      options:
+        - Blurred
+        - Plain
+        - Left out
+      category: "General"
+
+    - name: "Touches"
+      path: "tellTouches"
+      type: "bool"
+      description: "Tells NPCs of touches and kisses, and how the one touched took them."
+      defaultValue: true
+      category: "What is told"
+    - name: "Holding hands"
+      path: "tellHands"
+      type: "bool"
+      description: "Tells NPCs when you take someone's hand, and when you let go or it is pulled free."
+      defaultValue: true
+      category: "What is told"
+    - name: "Thrown objects"
+      path: "tellThrown"
+      type: "bool"
+      description: "Tells NPCs when something you threw hits someone."
+      defaultValue: true
+      category: "What is told"
+    - name: "Clothes"
+      path: "tellClothes"
+      type: "bool"
+      description: "Tells NPCs when clothes come off at the touch screen, and when they are back on."
+      defaultValue: true
+      category: "What is told"
+    - name: "Touches told together"
+      path: "mergeSeconds"
+      type: "int"
+      description: "Touches less than this many seconds apart are told as one event, so the history stays short."
+      defaultValue: 4
+      min: 1
+      max: 15
+      category: "What is told"
+
+    - name: "Who gets to know"
+      path: "whoKnows"
+      type: "select"
+      description: "Whoever can see it adds everyone awake, near and in line of sight. Only the two of them keeps it between you and the NPC."
+      defaultValue: "Whoever can see it"
+      options:
+        - Whoever can see it
+        - Only the two of them
+      category: "Who knows"
+    - name: "How far others can see"
+      path: "witnessRange"
+      type: "int"
+      description: "In game units; 1500 is about 21 metres."
+      defaultValue: 1500
+      min: 200
+      max: 6000
+      category: "Who knows"
+
+    - name: "Answer out loud"
+      path: "answers"
+      type: "select"
+      description: "Strong moments are a warning, a refusal, a kiss, a hand pulled free and a thrown object that hits. Each answer is one reply from your dialogue model."
+      defaultValue: "Strong moments"
+      options:
+        - Never
+        - Strong moments
+        - Every touch
+      category: "Answers"
+    - name: "Seconds between answers"
+      path: "answerCooldown"
+      type: "int"
+      description: "The least time from one spoken answer to the next. Events in between are still told."
+      defaultValue: 45
+      min: 5
+      max: 600
+      category: "Answers"
+
+    - name: "Write events to the log"
+      path: "logEvents"
+      type: "bool"
+      description: "Writes each event to TouchingYouSkyrimNet.log, for finding out what NPCs were told."
+      defaultValue: false
+      category: "Troubleshooting"

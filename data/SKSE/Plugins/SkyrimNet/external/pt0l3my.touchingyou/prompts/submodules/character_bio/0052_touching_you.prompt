@@ -1,0 +1,13 @@
+{# What Touching You is doing with this character right now. The decorator answers with one sentence, and with nothing when nothing is going on. #}
+{% if render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" or render_mode == "dialogue_target" %}
+{% set _touch_now = touchingyou_now(actorUUID) %}
+{% if render_mode == "dialogue_target" %}
+{# Described to someone else: only when that is known to be a grown-up, and not when their own description has the same sentence. #}
+{% set _touch_hears = "" %}
+{% if exists("npc") and existsIn(npc, "UUID") %}{% if npc.UUID != actorUUID and touchingyou_now(npc.UUID) != _touch_now %}{% set _touch_hears = touchingyou_grown(npc.UUID) %}{% endif %}{% endif %}
+{% if _touch_hears != "yes" %}{% set _touch_now = "" %}{% endif %}
+{% endif %}
+{% if isString(_touch_now) and length(_touch_now) > 0 %}
+- Right now, {{ _touch_now }}
+{% endif %}
+{% endif %}
