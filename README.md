@@ -1,11 +1,12 @@
 # Immersive Nudity for SkyrimNet
 
-Lets SkyrimNet's NPCs know about the baths, washes and private moments of Immersive Nudity, and lets them decide on one themselves.
+Lets SkyrimNet's NPCs know about the baths, washes and private moments of Immersive Nudity, and lets them decide on one themselves. The mod's own settings are on SkyrimNet's settings page too.
 
 ## You need
 
 - [SkyrimNet](https://github.com/FatelessAI/SkyrimNet-GamePlugin) 1.5 (0.30 or later may work, without NPCs' own decisions)
 - [Immersive Nudity](https://www.nexusmods.com/skyrimspecialedition/mods/205407) and everything it needs, PapyrusUtil among it
+- [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444)
 
 ## Install
 
@@ -33,6 +34,18 @@ During a conversation an NPC may choose to **take a bath**, **wash up** or **vis
 | Answer when walked in on | on | |
 | NPCs may decide themselves | on | The three actions above |
 
+## Immersive Nudity's own settings
+
+Immersive Nudity has no ini. It keeps its settings in your save, and only its MCM shows them. All 13 of them are on this page as well:
+
+- **Routines:** the mod on or off, bathing and washing, visits to the privy and their volume, protection meanwhile, where it may happen, how often it looks for NPCs, followers' faces.
+- **Furniture in the world:** bath tubs, wash stands, privies, chamber pots.
+- **Troubleshooting:** detailed logs.
+
+What you change here is set in the mod within a few seconds of play, and in every save you load. The rest stays as it is in your save. You can still use the MCM, and what you set there stays until you change that setting here again. SkyrimNet's page can't show what the MCM says.
+
+The MCM's buttons (send someone to bathe, remove a piece of furniture, reset the waiting times) stay in the MCM.
+
 ## Good to know
 
 - Events come about a second after they happen, because the bridge looks once a second.
@@ -42,7 +55,7 @@ During a conversation an NPC may choose to **take a bath**, **wash up** or **vis
 
 Immersive Nudity keeps each NPC's routine in PapyrusUtil's StorageUtil. The bridge reads those keys once a second, and its actions call the mod's own command functions, so all of the mod's checks still apply.
 
-It changes no file, record or script of Immersive Nudity.
+It changes no file, record or script of Immersive Nudity. Its settings are changed as the MCM changes them, through the mod's own functions and keys.
 
 ## Rules it keeps
 

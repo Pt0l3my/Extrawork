@@ -4,15 +4,17 @@
 // The mod sends no events, but keeps each NPC's routine in PapyrusUtil's StorageUtil under keys of its own (IN_rtKind,
 // IN_rtPhase and so on). Once a second the bridge reads them, for the NPCs on the mod's own list of active ones, and works
 // out what changed (core/RoutineStory.h). The actions call the mod's own command functions, so every one of its checks
-// stays in force. The bridge writes none of the mod's keys and changes none of its records.
+// stays in force. The page's settings of the mod itself are set as its MCM sets them (OwnSettings.h).
 
 #include "plugin/PCH.h"
 
 #include "core/RoutineStory.h"
 #include "core/Text.h"
 #include "plugin/Game.h"
+#include "plugin/OwnSettings.h"
 #include "plugin/Papyrus.h"
 #include "plugin/SkyrimNet.h"
+#include "plugin/Storage.h"
 
 namespace {
 
@@ -142,7 +144,7 @@ void AskIntruders(const ReadingPtr& reading) {
     Step(reading, [reading] { Finish(reading); }, [&] {
         for (const auto& [id, shell] : disturbed) {
             RE::TESForm* form = shell;
-            Ask(reading, [&](papyrus::Reply reply) { return papyrus::Form(form, "IN_faceIntruder", std::move(reply)); },
+            Ask(reading, [&](papyrus::Reply reply) { return storage::Form(form, "IN_faceIntruder", std::move(reply)); },
                 [id = id](Reading& r, const papyrus::Answer& a) { r.facts[id].intruderId = a.form; });
         }
     });
@@ -167,21 +169,21 @@ void AskActors(const ReadingPtr& reading) {
                 reading->facts[id].id = id;
             }
             const auto number = [&](const char* key, int missing, auto store) {
-                Ask(reading, [&](papyrus::Reply reply) { return papyrus::Int(form, key, missing, std::move(reply)); },
+                Ask(reading, [&](papyrus::Reply reply) { return storage::Int(form, key, missing, std::move(reply)); },
                     [id, store](Reading& r, const papyrus::Answer& a) { store(r.facts[id], a.number); });
             };
             const auto place = [&](const char* key, routine::Place where) {
                 // the privy itself, told by its shell, wins over the seat inside it
                 number(key, 0, [where](routine::Facts& f, int n) { if (n == 1 && f.place != routine::Place::Privy) f.place = where; });
             };
-            Ask(reading, [&](papyrus::Reply reply) { return papyrus::String(form, "IN_rtKind", std::move(reply)); },
+            Ask(reading, [&](papyrus::Reply reply) { return storage::String(form, "IN_rtKind", std::move(reply)); },
                 [id](Reading& r, const papyrus::Answer& a) {
                     r.facts[id].kind = a.text;
                     r.keyed = r.keyed || !a.text.empty();
                 });
-            Ask(reading, [&](papyrus::Reply reply) { return papyrus::String(form, "IN_dirtDoneKind", std::move(reply)); },
+            Ask(reading, [&](papyrus::Reply reply) { return storage::String(form, "IN_dirtDoneKind", std::move(reply)); },
                 [id](Reading& r, const papyrus::Answer& a) { r.facts[id].doneKind = a.text; });
-            Ask(reading, [&](papyrus::Reply reply) { return papyrus::Form(form, "IN_privyShellRef", std::move(reply)); },
+            Ask(reading, [&](papyrus::Reply reply) { return storage::Form(form, "IN_privyShellRef", std::move(reply)); },
                 [id](Reading& r, const papyrus::Answer& a) {
                     if (a.form == 0) return;
                     r.shells[id] = a.form;
@@ -208,7 +210,7 @@ void AskLists(const ReadingPtr& reading) {
             const List& list = kLists[l];
             const auto count = counts.find(list.key);
             for (int i = 0; count != counts.end() && i < std::min(count->second, 24); ++i)
-                Ask(reading, [&](papyrus::Reply reply) { return papyrus::ListAt(list.key, i, std::move(reply)); },
+                Ask(reading, [&](papyrus::Reply reply) { return storage::ListAt(list.key, i, std::move(reply)); },
                     [kind = std::string(list.kind)](Reading& r, const papyrus::Answer& a) {
                         if (a.form == 0) return;
                         if (kind.empty()) r.active.insert(a.form);
@@ -230,7 +232,7 @@ void Poll() {
     Step(reading, [reading] { AskLists(reading); }, [&] {
         for (std::size_t l = 0; l < ListsToRead(); ++l) {
             const char* key = kLists[l].key;
-            Ask(reading, [&](papyrus::Reply reply) { return papyrus::ListCount(key, std::move(reply)); },
+            Ask(reading, [&](papyrus::Reply reply) { return storage::ListCount(key, std::move(reply)); },
                 [key](Reading& r, const papyrus::Answer& a) { r.counts[key] = a.number; });
         }
     });
@@ -401,7 +403,7 @@ bool Run(const Command& command, std::uint64_t uuid) {
     const std::uint32_t id = sn::FormId(uuid);
     auto* actor = game::Find(id);
     if (game::Refused(actor) || actor->IsPlayerRef() || actor->IsDead()) return false;
-    const bool called = papyrus::Command(g_manager, kScript, command.function, actor, command.second, [id, wish = std::string(command.wish)](const papyrus::Answer& answer) {
+    papyrus::Reply reply = [id, wish = std::string(command.wish)](const papyrus::Answer& answer) {
         if (answer.number == 0) return;   // under way: the story tells it as it happens
         SKSE::log::info("The mod declined ({}) for {:08X}, result {}", wish, id, answer.number);
         game::Main([id, wish, why = std::string(Why(answer.number))] {
@@ -414,12 +416,37 @@ bool Run(const Command& command, std::uint64_t uuid) {
             const std::scoped_lock lock(g_lock);
             g_outgoing.push_back(std::move(out));
         });
-    });
+    };
+    using papyrus::Value;
+    const bool called = command.second ? papyrus::Method(g_manager, kScript, command.function, {Value::Form(actor), Value::Truth(*command.second)}, std::move(reply))
+                                       : papyrus::Method(g_manager, kScript, command.function, {Value::Form(actor)}, std::move(reply));
     if (!called) SKSE::log::warn("Immersive Nudity's {} couldn't be called", command.function);
     return called;
 }
 
 // ------------------------------------------------------------------ the worker: the clock, the settings and the sending
+
+// The mod's own settings, by the names on the page; nothing while SkyrimNet has not read the page yet.
+std::optional<own::Values> ReadOwn() {
+    if (!sn::Stored(kPlugin, "modEnabled")) return std::nullopt;
+    constexpr std::array<std::string_view, 5> kPlaces{"Homes and inns", "Also towns", "Also wilderness", "Also dungeons", "Everywhere"};
+    own::Values v = own::kStandard;
+    v[own::Enabled] = sn::Switch(kPlugin, "modEnabled", true);
+    v[own::Bathing] = sn::Switch(kPlugin, "modBathing", true);
+    v[own::Privy] = sn::Switch(kPlugin, "modPrivy", true);
+    v[own::Volume] = sn::Number(kPlugin, "modPrivyVolume", 50, 0, 100);
+    v[own::Protect] = sn::Switch(kPlugin, "modProtect", false);
+    const std::string where = sn::Setting(kPlugin, "modWhere", "Also wilderness");
+    if (const auto at = std::find(kPlaces.begin(), kPlaces.end(), where); at != kPlaces.end()) v[own::Where] = static_cast<int>(at - kPlaces.begin());
+    v[own::Scan] = sn::Number(kPlugin, "modScanSeconds", 30, 10, 120);
+    v[own::Tubs] = sn::Switch(kPlugin, "modTubs", true);
+    v[own::WashStands] = sn::Switch(kPlugin, "modWashStands", true);
+    v[own::Privies] = sn::Switch(kPlugin, "modPrivies", true);
+    v[own::Pots] = sn::Switch(kPlugin, "modPots", true);
+    v[own::Faces] = sn::Switch(kPlugin, "modFollowerFaces", false);
+    v[own::Logs] = sn::Switch(kPlugin, "modDetailedLogs", false);
+    return v;
+}
 
 Settings ReadSettings() {
     Settings s;
@@ -447,6 +474,7 @@ void Work() {
             if (now >= nextSettings) {
                 nextSettings = now + 3;
                 const Settings settings = ReadSettings();
+                if (const auto values = ReadOwn()) own::Tick(*values);
                 show = settings.showEvents;
                 const std::scoped_lock lock(g_lock);
                 g_settings = settings;
@@ -505,6 +533,7 @@ void Start() {
     g_privySeat = data->LookupForm(kPrivySeat, kFile);
     g_commode = data->LookupForm(kCommode, kFile);
     SKSE::log::info("Immersive Nudity found");
+    own::Start(g_manager);
     if (!sn::EventType(kEvent, "Bathing and private moments", "Someone bathes, washes or uses the privy, or is walked in on (Immersive Nudity)")) return;
     int bound = 0;
     for (const Command& command : kCommands)
@@ -520,6 +549,7 @@ void OnLoad(bool playing) {
         g_story.Reset();
         g_lastAnswer = -1000;
         g_playerSat = false;
+        own::OnLoad(playing);
         {
             const std::scoped_lock lock(g_lock);
             g_lines.clear();

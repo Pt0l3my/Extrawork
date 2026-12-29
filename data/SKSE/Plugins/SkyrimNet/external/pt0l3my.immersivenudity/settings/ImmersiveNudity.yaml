@@ -4,7 +4,7 @@
 
 plugin:
   name: "ImmersiveNudity"
-  version: "0.1.0"
+  version: "0.2.0"
   description: "What NPCs are told of the baths, washes and private moments of Immersive Nudity, who else gets to know, and whether NPCs may decide on one themselves. Children are never part of any of it, whatever is set here."
 
 schema:
@@ -97,3 +97,96 @@ schema:
       description: "Writes each event to ImmersiveNuditySkyrimNet.log, for finding out what NPCs were told."
       defaultValue: false
       category: "Troubleshooting"
+
+    # Immersive Nudity's own settings. It has no ini: it keeps them in the save, where its MCM sets them. The bridge sets them the
+    # same way (plugin/OwnSettings.cpp); each default is the mod's own.
+    - name: "Immersive Nudity itself"
+      path: "modEnabled"
+      type: "bool"
+      description: "Turns the whole mod on or off. What you change in these last groups is set in the mod itself, in the game you play and in every save you load. Its own menu (MCM) can still change it afterwards; this page doesn't show that."
+      defaultValue: true
+      category: "Immersive Nudity: routines"
+    - name: "Bathing and washing"
+      path: "modBathing"
+      type: "bool"
+      description: "NPCs and followers bathe and wash by themselves."
+      defaultValue: true
+      category: "Immersive Nudity: routines"
+    - name: "Visits to the privy"
+      path: "modPrivy"
+      type: "bool"
+      description: "NPCs and followers look for a private place about every 12 game hours."
+      defaultValue: true
+      category: "Immersive Nudity: routines"
+    - name: "Volume of private moments"
+      path: "modPrivyVolume"
+      type: "int"
+      description: "In per cent, heard up close. 0 is silent."
+      defaultValue: 50
+      min: 0
+      max: 100
+      category: "Immersive Nudity: routines"
+    - name: "Protect them meanwhile"
+      path: "modProtect"
+      type: "bool"
+      description: "They can't be killed during a bath or a private moment. Defeat mods may still work on them."
+      defaultValue: false
+      category: "Immersive Nudity: routines"
+    - name: "Where it may happen"
+      path: "modWhere"
+      type: "select"
+      description: "Each choice includes the ones above it."
+      defaultValue: "Also wilderness"
+      options:
+        - Homes and inns
+        - Also towns
+        - Also wilderness
+        - Also dungeons
+        - Everywhere
+      category: "Immersive Nudity: routines"
+    - name: "Seconds between looks"
+      path: "modScanSeconds"
+      type: "int"
+      description: "How often the mod looks for NPCs. Higher is lighter for slow PCs."
+      defaultValue: 30
+      min: 10
+      max: 120
+      category: "Immersive Nudity: routines"
+    - name: "Followers' faces"
+      path: "modFollowerFaces"
+      type: "bool"
+      description: "The mod sets followers' expressions. Leave it off if you use another expression mod."
+      defaultValue: false
+      category: "Immersive Nudity: routines"
+
+    - name: "Bath tubs"
+      path: "modTubs"
+      type: "bool"
+      description: "Shows or hides the ones the mod adds. Nothing is deleted."
+      defaultValue: true
+      category: "Immersive Nudity: furniture in the world"
+    - name: "Wash stands"
+      path: "modWashStands"
+      type: "bool"
+      description: "Shows or hides the ones the mod adds. Nothing is deleted."
+      defaultValue: true
+      category: "Immersive Nudity: furniture in the world"
+    - name: "Privies"
+      path: "modPrivies"
+      type: "bool"
+      description: "Shows or hides the ones the mod adds. Nothing is deleted."
+      defaultValue: true
+      category: "Immersive Nudity: furniture in the world"
+    - name: "Chamber pots"
+      path: "modPots"
+      type: "bool"
+      description: "Shows or hides the ones the mod adds. Nothing is deleted."
+      defaultValue: true
+      category: "Immersive Nudity: furniture in the world"
+
+    - name: "Detailed logs"
+      path: "modDetailedLogs"
+      type: "bool"
+      description: "The mod shows messages and writes details to the Papyrus log, for bug reports."
+      defaultValue: false
+      category: "Immersive Nudity: troubleshooting"

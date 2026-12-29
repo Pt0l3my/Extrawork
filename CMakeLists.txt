@@ -2,7 +2,7 @@
 #
 # Linux: the game-free core and its tests.    Windows (MSVC, vcpkg): the DLL as well.
 cmake_minimum_required(VERSION 3.24)
-project(ImmersiveNuditySkyrimNet VERSION 0.1.0 LANGUAGES CXX)
+project(ImmersiveNuditySkyrimNet VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -32,7 +32,7 @@ if(WIN32)
     NAME ImmersiveNuditySkyrimNet
     AUTHOR "Pt0l3my"
     VERSION ${PROJECT_VERSION}
-    SOURCES plugin/ImmersiveNudity.cpp plugin/Game.cpp plugin/SkyrimNet.cpp plugin/Papyrus.cpp)
+    SOURCES plugin/ImmersiveNudity.cpp plugin/Game.cpp plugin/OwnSettings.cpp plugin/Papyrus.cpp plugin/SkyrimNet.cpp)
   target_compile_definitions(ImmersiveNuditySkyrimNet PRIVATE BRIDGE_VERSION="${PROJECT_VERSION}" _UNICODE UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
   target_compile_options(ImmersiveNuditySkyrimNet PRIVATE /W4 /permissive- /utf-8 /Zc:preprocessor /EHsc)
   target_precompile_headers(ImmersiveNuditySkyrimNet PRIVATE plugin/PCH.h)
