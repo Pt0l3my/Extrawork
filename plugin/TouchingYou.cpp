@@ -244,6 +244,7 @@ void Work(std::filesystem::path path) {
             for (const std::string& line : tail.Read()) {
                 if (const auto parsed = touch::ParseLine(line)) add(story.Feed(*parsed, now));
                 else if (const auto key = touch::ParseKey(line)) own::TouchKeyIs(*key);
+                else if (const auto why = touch::ParseSkipped(line)) SKSE::log::info("The touch key did nothing: {}", *why);
             }
             add(story.Tick(now));
             if (puller != 0 && now - pulledAt > 2.5) {

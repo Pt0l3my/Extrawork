@@ -6,6 +6,7 @@
 // player set by hand, or in the game, stays. A new copy of the file has no such section, so after an update of the mod
 // everything the page says beside its defaults is written again.
 
+#include <functional>
 #include <map>
 #include <optional>
 #include <span>
@@ -39,6 +40,9 @@ bool SameValue(const IniSetting& setting, std::string_view a, std::string_view b
 
 // A Windows virtual-key code, as SkyrimNet's page keeps a key, as the DirectInput scan code the mod wants; 0 for none.
 int ScanCode(int virtualKey) noexcept;
+
+// Everything the page says of these settings. ask(key, standard) gives the saved value, or standard where none is saved.
+std::map<std::string, std::string> PageValues(const std::function<std::string(const char* key, const char* standard)>& ask);
 
 enum class IniMode { Changes, Page, Nothing };
 

@@ -58,6 +58,9 @@ std::optional<Line> ParseLine(std::string_view line);
 // key is saved.
 std::optional<int> ParseKey(std::string_view line);
 
+// Why the mod did nothing on a press of the touch key, in its own words: "Lydia [000A2C94] skipped: sleeping".
+std::optional<std::string> ParseSkipped(std::string_view line);
+
 // "WELCOME" and so on; None for a word this version doesn't know.
 Reaction ParseReaction(std::string_view word) noexcept;
 

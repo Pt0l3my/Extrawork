@@ -329,6 +329,15 @@ bool SameValue(const IniSetting& setting, std::string_view a, std::string_view b
     return one && other && std::abs(*one - *other) <= 5e-6 * std::max(1.0, std::abs(*one));
 }
 
+std::map<std::string, std::string> PageValues(const std::function<std::string(const char* key, const char* standard)>& ask) {
+    std::map<std::string, std::string> values;
+    for (const IniSetting& setting : kSettings) {
+        const std::string key = PageKey(setting);
+        values.emplace(key, ask(key.c_str(), setting.standard));
+    }
+    return values;
+}
+
 IniUpdate UpdateIni(std::string_view text, const std::map<std::string, std::string>& page, IniMode mode) {
     IniUpdate out;
     IniFile file(text);

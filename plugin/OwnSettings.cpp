@@ -3,6 +3,7 @@
 #include "plugin/OwnSettings.h"
 
 #include "core/IniFile.h"
+#include "core/Text.h"
 #include "plugin/Game.h"
 #include "plugin/Papyrus.h"
 #include "plugin/SkyrimNet.h"
@@ -37,6 +38,16 @@ bool Save(const std::filesystem::path& path, const std::string& text) {
     file.write(text.data(), static_cast<std::streamsize>(text.size()));
     file.flush();
     return file.good();
+}
+
+// "34 (G)": the scan code and what the player's keyboard calls it.
+std::string KeyName(int code) {
+    wchar_t name[64]{};
+    char text[128]{};
+    const LONG where = static_cast<LONG>((code & 0x7F) << 16) | (code & 0x80 ? 1L << 24 : 0L);
+    const int length = ::GetKeyNameTextW(where, name, static_cast<int>(std::size(name)));
+    const int bytes = length > 0 ? ::WideCharToMultiByte(CP_UTF8, 0, name, length, text, static_cast<int>(sizeof text), nullptr, nullptr) : 0;
+    return std::to_string(code) + (bytes > 0 ? " (" + std::string(text, static_cast<std::size_t>(bytes)) + ")" : "");
 }
 
 int KeyIn(const std::string& text, const char* key, int missing) {
@@ -81,7 +92,7 @@ void Bind() {
     const bool called = papyrus::Global("TYKeyMenu", "WriteBindings", {papyrus::Value::Number(start), papyrus::Value::Number(both)}, [start](const papyrus::Answer& answer) {
         if (answer.number != 0) {
             g_key = start;
-            SKSE::log::info("The new keys are in force");
+            SKSE::log::info("The touch key is now {}", KeyName(start));
         } else SKSE::log::warn("Touching You didn't take the new keys: they count once the game has been restarted");
     });
     if (called || ++g_bindTries >= 5) {
@@ -99,8 +110,10 @@ void Start(const char* plugin) {
     const DWORD length = ::GetModuleFileNameW(nullptr, exe, static_cast<DWORD>(std::size(exe)));
     if (length == 0 || length >= std::size(exe)) return;
     g_file = std::filesystem::path(exe).parent_path() / L"Data" / L"SKSE" / L"Plugins" / L"hcInteraction.ini";
-    if (const auto text = Load()) g_key = KeyIn(*text, "iKey", 37);
-    else SKSE::log::warn("hcInteraction.ini isn't where Touching You reads it");
+    if (const auto text = Load()) {
+        g_key = KeyIn(*text, "iKey", 37);
+        SKSE::log::info("The touch key is {}", KeyName(g_key));
+    } else SKSE::log::warn("hcInteraction.ini isn't where Touching You reads it");
 }
 
 void Tick(double now, bool playing, touch::IniMode mode) {
@@ -113,12 +126,9 @@ void Tick(double now, bool playing, touch::IniMode mode) {
         g_seen = page;
         return;
     }
-    if (page == g_done || !sn::Stored(g_plugin, "iniMode")) return;
-    std::map<std::string, std::string> values;
-    for (const auto& setting : touch::IniSettings()) {
-        const std::string key = touch::PageKey(setting);
-        if (auto value = sn::Stored(g_plugin, key.c_str())) values.emplace(key, std::move(*value));
-    }
+    if (page == g_done || !HoldsSettings(page)) return;
+    if (g_first) SKSE::log::info("SkyrimNet's page is read");
+    auto values = touch::PageValues([](const char* key, const char* standard) { return sn::Setting(g_plugin, key, standard); });
     g_done = page;
     game::Main([values = std::move(values), mode, first = std::exchange(g_first, false)] { Apply(values, mode, first); });
 }

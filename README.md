@@ -54,6 +54,12 @@ Below these, the page has all 177 settings of `hcInteraction.ini` that Touching 
 
 Touching You also has a small MCM of its own for its keys, sounds, captions and hands, which needs SkyUI and `TouchingYouMCM.esp`. Both ways work side by side.
 
+## If the touch key does nothing
+
+- Stand close to an NPC and put the crosshair on them, then **tap** the key (under 0.4 seconds) to open the touch screen, or **hold** it for a full second to take their hand. Anything between the two does nothing.
+- The key is K unless you have changed it.
+- Read `TouchingYouSkyrimNet.log`. It says which key counts, when a new one is in force, and why Touching You ignored a press: nobody under the crosshair, or the NPC is asleep, in combat, in a scene or too far away. If it has no line for your press, the press never reached Touching You: another mod may use the key.
+
 ## Good to know
 
 - The bridge reads `hcInteraction.log`. Don't write-protect it.

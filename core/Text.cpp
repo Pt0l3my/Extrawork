@@ -92,6 +92,11 @@ std::string Possessive(std::string_view name) {
     return out;
 }
 
+bool HoldsSettings(std::string_view json) noexcept {
+    json = Trim(json);
+    return json.starts_with('{') && json.find(':') != std::string_view::npos;
+}
+
 std::string Replace(std::string text, std::string_view from, std::string_view to) {
     if (from.empty()) return text;
     for (std::size_t at = text.find(from); at != std::string::npos; at = text.find(from, at + to.size())) text.replace(at, from.size(), to);

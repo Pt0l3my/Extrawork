@@ -243,6 +243,12 @@ std::optional<int> ParseKey(std::string_view line) {
     return key > 0 && key < 256 ? std::optional(key) : std::nullopt;
 }
 
+std::optional<std::string> ParseSkipped(std::string_view line) {
+    if (!TakeHead(line) || !(Take(line, "[View] ") || Take(line, "[Grab] "))) return std::nullopt;
+    if (line != "no NPC under the crosshair" && line.find(" skipped: ") == std::string_view::npos) return std::nullopt;
+    return std::string(line);
+}
+
 std::optional<Line> ParseLine(std::string_view line) {
     if (!TakeHead(line)) return std::nullopt;
     if (Take(line, "[View]")) return View(line);

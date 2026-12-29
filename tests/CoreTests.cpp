@@ -73,6 +73,8 @@ void TestText() {
     SAME(Possessive("Aventus"), "Aventus'");
     SAME(PlainLine("a {b}\nc"), "a b c");
     SAME(Replace("x <i> <i>", "<i>", "<i><i>"), "x <i><i> <i><i>");
+    CHECK(!HoldsSettings("") && !HoldsSettings("{}") && !HoldsSettings(" { }\n") && !HoldsSettings("null"));
+    CHECK(HoldsSettings("{\"enabled\": true}"));
 }
 
 void TestLog() {
@@ -273,6 +275,10 @@ void TestPullingAway() {
     CHECK(t::ParseKey("[12:00:00.000] [ 1] [I] [Touch] settings: key=0x25 tap=0.4s maxDist=250") == 37);
     CHECK(t::ParseKey("[12:00:00.000] [ 1] [I] [Keys] open=34 both=42") == 34);
     CHECK(!t::ParseKey("[12:00:00.000] [ 1] [I] [Touch] START Lydia [000A2C94]") && !t::ParseKey("[Keys] open=34") && !t::ParseKey(""));
+    SAME(t::ParseSkipped("[12:00:00.000] [ 1] [I] [View] no NPC under the crosshair\r\n").value_or("-"), "no NPC under the crosshair");
+    SAME(t::ParseSkipped("[12:00:00.000] [ 1] [I] [Grab] Lydia [000A2C94] skipped: too far dist=300").value_or("-"), "Lydia [000A2C94] skipped: too far dist=300");
+    CHECK(!t::ParseLine("[12:00:00.000] [ 1] [I] [View] no NPC under the crosshair") && !t::ParseLine("[12:00:00.000] [ 1] [I] [Grab] Lydia [000A2C94] skipped: too far dist=300"));
+    CHECK(!t::ParseSkipped("[12:00:00.000] [ 1] [I] [View] START Lydia [000A2C94] rank=4") && !t::ParseSkipped(""));
 }
 
 void TestIniFile() {
@@ -390,7 +396,17 @@ void TestIniSettings() {
     SAME(IniFile(update.text).Get("Touch", "fHoldTime").value_or("-"), "5.000000");
     SAME(IniFile(update.text).Get("Cheek", "sFaceSpots").value_or("-"), "chin,1,2 [Touch] iKey = 1");
     SAME(IniFile(update.text).Get("Touch", "iKey").value_or("-"), "37");
-    // a page that doesn't answer for a setting leaves it alone
+    // a page saved by a version that had none of these settings: the one the player has changed since goes in, and only that
+    const std::map<std::string, std::string> saved{{"enabled", "true"}, {"answers", "Strong moments"}, {"Touch_iKey", "71"}};
+    const auto said = t::PageValues([&](const char* key, const char* standard) {
+        const auto at = saved.find(key);
+        return at == saved.end() ? std::string(standard) : at->second;
+    });
+    CHECK(said.size() == t::IniSettings().size());
+    update = t::UpdateIni(shipped, said, Changes);
+    CHECK(update.keys && update.changed.size() == 1);
+    SAME(IniFile(update.text).Get("Touch", "iKey").value_or("-"), "34");
+    // a setting that isn't among the values is left alone
     CHECK(t::UpdateIni(own.Text(), {}, Page).text == own.Text());
 }
 

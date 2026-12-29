@@ -22,6 +22,11 @@ std::string PlainLine(std::string_view text);
 // "Lydia" -> "Lydia's"; a name that ends in s takes the apostrophe alone ("Aventus'").
 std::string Possessive(std::string_view name);
 
+// Whether a settings page SkyrimNet gave as JSON holds anything: "{}" is a page it has not read yet. A page that was saved
+// before an update has none of the settings the update added, though it shows them with their defaults, so what a page
+// doesn't hold is at its default.
+bool HoldsSettings(std::string_view json) noexcept;
+
 std::string Replace(std::string text, std::string_view from, std::string_view to);
 
 }  // namespace bridge
