@@ -66,6 +66,16 @@ private:
 
 using Callback = RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor>;
 
+RE::BSTSmartPointer<RE::BSScript::Object> ScriptOf(RE::TESQuest* quest, const char* script) {
+    RE::BSTSmartPointer<RE::BSScript::Object> object;
+    auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+    auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
+    if (!quest || !policy) return object;
+    const RE::VMHandle handle = policy->GetHandleForObject(static_cast<RE::VMTypeID>(quest->GetFormType()), quest);
+    if (!vm->FindBoundObject(handle, script, object)) object.reset();
+    return object;
+}
+
 }  // namespace
 
 bool Global(const char* script, const char* function, std::initializer_list<Value> values, Reply reply) {
@@ -76,14 +86,18 @@ bool Global(const char* script, const char* function, std::initializer_list<Valu
 }
 
 bool Method(RE::TESQuest* quest, const char* script, const char* function, std::initializer_list<Value> values, Reply reply) {
-    auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
-    auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
-    if (!quest || !policy) return false;
-    const RE::VMHandle handle = policy->GetHandleForObject(static_cast<RE::VMTypeID>(quest->GetFormType()), quest);
-    RE::BSTSmartPointer<RE::BSScript::Object> object;
-    if (!vm->FindBoundObject(handle, script, object) || !object) return false;
+    auto object = ScriptOf(quest, script);
+    if (!object) return false;
     Callback callback(new Result(std::move(reply)));
-    return vm->DispatchMethodCall(object, function, new Arguments(values), callback);
+    return RE::BSScript::Internal::VirtualMachine::GetSingleton()->DispatchMethodCall(object, function, new Arguments(values), callback);
+}
+
+bool SetProperty(RE::TESQuest* quest, const char* script, const char* property, bool truth) {
+    const auto object = ScriptOf(quest, script);
+    auto* value = object ? object->GetProperty(property) : nullptr;
+    if (!value) return false;
+    value->SetBool(truth);
+    return true;
 }
 
 }  // namespace bridge::papyrus

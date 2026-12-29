@@ -33,4 +33,7 @@ struct Value {
 bool Global(const char* script, const char* function, std::initializer_list<Value> values, Reply reply = {});
 bool Method(RE::TESQuest* quest, const char* script, const char* function, std::initializer_list<Value> values, Reply reply = {});
 
+// Sets a property of a quest's own script.
+bool SetProperty(RE::TESQuest* quest, const char* script, const char* property, bool truth);
+
 }  // namespace bridge::papyrus

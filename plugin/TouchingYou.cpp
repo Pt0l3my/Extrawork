@@ -186,8 +186,8 @@ void PressFor(std::uint32_t npc) {
     if (!papyrus::Global("Input", "TapKey", {papyrus::Value::Number(own::TouchKey())})) SKSE::log::warn("SKSE's Input.TapKey couldn't be called: the touch goes on");
 }
 
-// The worker, before it reads the log: what the key ends from here on is the NPC's doing.
-void HelpPull(touch::Story& story, double now) {
+// The worker, before it reads the log: what the key ends from here on is the NPC's doing. Returns whom it was pressed for.
+std::uint32_t HelpPull(touch::Story& story, double now) {
     std::uint32_t npc = 0;
     bool pressed = false, late = false;
     {
@@ -195,18 +195,22 @@ void HelpPull(touch::Story& story, double now) {
         npc = g_pull.npc;
         pressed = g_pull.pressed;
         late = now > g_pull.until;
-        if (npc == 0) return;
+        if (npc == 0) return 0;
         if (pressed || late) g_pull = {};
     }
-    if (pressed) return story.PullAway(npc, now);
+    if (pressed) {
+        story.PullAway(npc, now);
+        return npc;
+    }
     const auto current = story.Current(now);
     if (late || !current || current->who.id != npc) {
         SKSE::log::info("{:08X} wanted to pull away, but {}", npc, late ? "the game was paused too long" : "it was over already");
         const std::scoped_lock lock(g_lock);
         g_pull = {};
-        return;
+        return 0;
     }
     game::Main([npc] { PressFor(npc); });
+    return 0;
 }
 
 void Work(std::filesystem::path path) {
@@ -216,6 +220,8 @@ void Work(std::filesystem::path path) {
     Settings settings;
     double nextSettings = 0, nextPublish = 0;
     std::string shown;
+    std::uint32_t puller = 0;   // whom the touch key was last pressed for, and when
+    double pulledAt = 0;
     for (;; std::this_thread::sleep_for(200ms)) {
         try {
             const double now = game::Seconds();
@@ -234,12 +240,16 @@ void Work(std::filesystem::path path) {
             }
             std::vector<touch::Event> events;
             const auto add = [&](std::vector<touch::Event> more) { std::move(more.begin(), more.end(), std::back_inserter(events)); };
-            HelpPull(story, now);
+            if (const std::uint32_t npc = HelpPull(story, now)) puller = npc, pulledAt = now;
             for (const std::string& line : tail.Read()) {
                 if (const auto parsed = touch::ParseLine(line)) add(story.Feed(*parsed, now));
                 else if (const auto key = touch::ParseKey(line)) own::TouchKeyIs(*key);
             }
             add(story.Tick(now));
+            if (puller != 0 && now - pulledAt > 2.5) {
+                if (const auto still = story.Current(now); still && still->who.id == puller) SKSE::log::warn("{:08X} pulled away, but Touching You didn't answer its key ({}): the touch goes on", puller, own::TouchKey());
+                puller = 0;
+            }
 
             const auto current = settings.enabled ? story.Current(now) : std::nullopt;
             if (const std::string line = current ? current->line : ""; line != shown || (current && now >= nextPublish)) {
