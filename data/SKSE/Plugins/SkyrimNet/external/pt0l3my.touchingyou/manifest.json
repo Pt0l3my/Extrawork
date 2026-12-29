@@ -11,7 +11,7 @@
   ],
   "nsfw": true,
   "icon": "hand",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "min_skyrimnet_version": "0.30.0",
   "action_contract_version": 2
 }

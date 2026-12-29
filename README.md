@@ -63,7 +63,7 @@ Touching You also has a small MCM of its own for its keys, sounds, captions and 
 ## Good to know
 
 - The bridge reads `hcInteraction.log`. Don't write-protect it.
-- If NPCs seem to know nothing, turn on *Write events to the log* and read `TouchingYouSkyrimNet.log` in `Documents/My Games/Skyrim Special Edition/SKSE`.
+- If NPCs seem to know nothing, read `TouchingYouSkyrimNet.log` in `Documents/My Games/Skyrim Special Edition/SKSE`. It says when the bridge has read the first touch, when the first one has reached SkyrimNet, and when SkyrimNet didn't store one, which happens while its events are switched off. *Write events to the log* adds the text of each.
 
 ## How it listens
 

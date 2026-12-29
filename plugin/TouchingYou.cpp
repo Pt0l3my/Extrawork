@@ -26,6 +26,7 @@ constexpr const char* kPlugin = "TouchingYou";   // the settings page, settings/
 constexpr const char* kEvent = "touchingyou_touch";
 constexpr const char* kPullAway = "TouchingYou.PullAway";   // the action's nativeHandler
 constexpr std::uint32_t kPlayer = 0x14;
+constexpr std::uint64_t kUnreadable = 200;   // so many lines of the mod's log and none understood: its format has changed
 
 enum class Answers { Never, Strong, Always };
 
@@ -222,6 +223,8 @@ void Work(std::filesystem::path path) {
     std::string shown;
     std::uint32_t puller = 0;   // whom the touch key was last pressed for, and when
     double pulledAt = 0;
+    std::uint64_t unread = 0;   // lines since the start that say nothing to this version
+    bool readable = false, landed = false;
     for (;; std::this_thread::sleep_for(200ms)) {
         try {
             const double now = game::Seconds();
@@ -242,6 +245,11 @@ void Work(std::filesystem::path path) {
             const auto add = [&](std::vector<touch::Event> more) { std::move(more.begin(), more.end(), std::back_inserter(events)); };
             if (const std::uint32_t npc = HelpPull(story, now)) puller = npc, pulledAt = now;
             for (const std::string& line : tail.Read()) {
+                if (!readable) {
+                    readable = touch::Readable(line);
+                    if (readable) SKSE::log::info("Reading what Touching You writes about touches");
+                    else if (++unread == kUnreadable) SKSE::log::warn("Touching You writes its log in a way this version can't read: no touch reaches SkyrimNet");
+                }
                 if (const auto parsed = touch::ParseLine(line)) add(story.Feed(*parsed, now));
                 else if (const auto key = touch::ParseKey(line)) own::TouchKeyIs(*key);
                 else if (const auto why = touch::ParseSkipped(line)) SKSE::log::info("The touch key did nothing: {}", *why);
@@ -268,7 +276,8 @@ void Work(std::filesystem::path path) {
             }
             for (const Outgoing& out : outgoing) {
                 const bool stored = out.answer ? sn::TellAndAnswer(out.text, out.npc, kPlayer, out.audience) : sn::Tell(kEvent, out.text, out.npc, kPlayer, out.audience);
-                if (!stored) SKSE::log::warn("SkyrimNet didn't store an event");
+                if (!stored) SKSE::log::warn("SkyrimNet didn't store an event (its events may be switched off)");
+                else if (!std::exchange(landed, true)) SKSE::log::info("The first touch has reached SkyrimNet");
                 if (settings.showEvents) SKSE::log::info("{}{} ({} know)", out.answer ? "[answered] " : "", out.text, out.audience.size());
             }
         } catch (const std::exception& error) {

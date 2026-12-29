@@ -1,16 +1,16 @@
-[12:00:01.100] [ 4321] [I] [View] input hook installed
-[12:00:05.000] [ 4321] [I] [View] START Lydia [000A2C94] rank=1 dist=92 turnNeeded=40deg canMove=true scene=none
-[12:00:06.000] [ 4321] [I] [View]   STROKE cheek (NPC Head [Head]) rank=1 touches=1 -> MILD (neutral) | said=true idle= face=2 disliked=false
-[12:00:06.400] [ 4321] [I] [View]   STROKE cheek: felt, but the last reaction is still running
-[12:00:07.000] [ 4321] [I] [View]   STROKE shoulder (NPC L Clavicle [LClv]) rank=1 touches=2 -> MILD (neutral) | said=false idle= face=2 disliked=false
-[12:00:08.000] [ 4321] [I] [View]   TICKLE torso (NPC Spine1 [Spn1]) rank=1 touches=3 -> MILD (neutral) | said=false idle= face=2 disliked=false
-[12:00:20.000] [ 4321] [I] [View]   STROKE chest (NPC Spine2 [Spn2]) rank=1 touches=4 -> REFUSE (low) | said=true idle= face=1 disliked=true
-[12:00:20.300] [ 4321] [I] [Swat] right arm swats the hand at (1, 2, 3) far
-[12:00:25.000] [ 4321] [I] [View] END reason=the NPC had enough touches=4
-[12:01:00.000] [ 4321] [I] [Grab] START Lydia [000A2C94] rank=1 touches=5 -> WELCOME dist=80 keepOffsetQueued=true teammate=true package=0001B217 sitState=0 scene=none
-[12:01:30.000] [ 4321] [I] [Grab] END reason=key released elapsed=30.12s npcMoved=900 playerMoved=950 maxDist=120 reissues=2
-[12:02:00.000] [ 4321] [I] [Touch] THROWN hit Nazeem [Rich] [00013BBF] speed=812.4
-[12:02:00.100] [ 4321] [I] [Touch] START Nazeem [Rich] [00013BBF] dist=300 turnNeeded=10deg package=00000000 procType=0 aiNowEnabled=true
-[12:02:00.200] [ 4321] [I] [Touch] REACT rank=0 teammate=false touches=1 -> WARN | topic=00000000 sayQueued=true voice=00000000 | flinch=0.40 accepted=true | idle= face=1 canMove=true
-[12:02:04.000] [ 4321] [I] [Touch] END Nazeem [Rich] [00013BBF] reason=time limit elapsed=4.00s aiNowEnabled=true package=00000000
-[12:03:00.000] [ 4321] [I] [Touch] THROWN hit Braith [0001A6D9] speed=500.0 skipped: child (always excluded)
+[12:00:01:100] [info] [View] input hook installed
+[12:00:05:000] [info] [View] START Lydia [000A2C94] rank=1 dist=92 turnNeeded=40deg canMove=true scene=none
+[12:00:06:000] [info] [View]   STROKE cheek (NPC Head [Head]) rank=1 touches=1 -> MILD (neutral) | said=true idle= face=2 disliked=false
+[12:00:06:400] [info] [View]   STROKE cheek: felt, but the last reaction is still running
+[12:00:07:000] [info] [View]   STROKE shoulder (NPC L Clavicle [LClv]) rank=1 touches=2 -> MILD (neutral) | said=false idle= face=2 disliked=false
+[12:00:08:000] [info] [View]   TICKLE torso (NPC Spine1 [Spn1]) rank=1 touches=3 -> MILD (neutral) | said=false idle= face=2 disliked=false
+[12:00:20:000] [info] [View]   STROKE chest (NPC Spine2 [Spn2]) rank=1 touches=4 -> REFUSE (low) | said=true idle= face=1 disliked=true
+[12:00:20:300] [info] [Swat] right arm swats the hand at (1, 2, 3) far
+[12:00:25:000] [info] [View] END reason=the NPC had enough touches=4
+[12:01:00:000] [info] [Grab] START Lydia [000A2C94] rank=1 touches=5 -> WELCOME dist=80 keepOffsetQueued=true teammate=true package=0001B217 sitState=0 scene=none
+[12:01:30:000] [info] [Grab] END reason=key released elapsed=30.12s npcMoved=900 playerMoved=950 maxDist=120 reissues=2
+[12:02:00:000] [info] [Touch] THROWN hit Nazeem [Rich] [00013BBF] speed=812.4
+[12:02:00:100] [info] [Touch] START Nazeem [Rich] [00013BBF] dist=300 turnNeeded=10deg package=00000000 procType=0 aiNowEnabled=true
+[12:02:00:200] [info] [Touch] REACT rank=0 teammate=false touches=1 -> WARN | topic=00000000 sayQueued=true voice=00000000 | flinch=0.40 accepted=true | idle= face=1 canMove=true
+[12:02:04:000] [info] [Touch] END Nazeem [Rich] [00013BBF] reason=time limit elapsed=4.00s aiNowEnabled=true package=00000000
+[12:03:00:000] [info] [Touch] THROWN hit Braith [0001A6D9] speed=500.0 skipped: child (always excluded)

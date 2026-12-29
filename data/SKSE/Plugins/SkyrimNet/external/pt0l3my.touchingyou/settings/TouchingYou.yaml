@@ -4,7 +4,7 @@
 
 plugin:
   name: "TouchingYou"
-  version: "0.2.1"
+  version: "0.2.2"
   description: "What NPCs are told when you use Touching You on them, who else gets to know, and when they answer out loud. Children are never part of any of it, whatever is set here."
 
 schema:

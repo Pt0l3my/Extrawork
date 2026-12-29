@@ -2,8 +2,10 @@
 
 #include "core/Text.h"
 
+#include <algorithm>
 #include <charconv>
 #include <cstdlib>
+#include <iterator>
 
 namespace bridge::touch {
 namespace {
@@ -35,17 +37,21 @@ std::optional<Who> TakeWho(std::string_view& s) {
     return std::nullopt;
 }
 
-// "[12:34:56.789] [ 1234] [I] [View] START ...": the time, the thread and the level come first.
+constexpr std::string_view kTags[] = {"View", "Grab", "Touch", "Keys", "Gauge", "OStim", "Wardrobe", "Swat", "SelfView"};
+
+// "[12:34:56:789] [info] [View] START ...": the time and the level come first. How many brackets do is the log format's
+// business and has two answers in the mod's own code, so whatever stands before the first tag is skipped.
 bool TakeHead(std::string_view& line) noexcept {
     line = line.substr(0, line.find_last_not_of("\r\n") + 1);
-    for (int i = 0; i < 3; ++i) {
-        if (!line.starts_with('[')) return false;
+    for (int i = 0; i < 5; ++i) {
         const auto close = line.find(']');
-        if (close == std::string_view::npos || close + 2 > line.size()) return false;
+        if (!line.starts_with('[') || close == std::string_view::npos) return false;
+        const std::string_view inside = line.substr(1, close - 1);
+        if (std::find(std::begin(kTags), std::end(kTags), inside) != std::end(kTags)) return i > 0;
         line.remove_prefix(close + 1);
         if (!Take(line, " ")) return false;
     }
-    return true;
+    return false;
 }
 
 std::string_view Word(std::string_view s) noexcept {
@@ -229,6 +235,8 @@ Reaction ParseReaction(std::string_view word) noexcept {
     if (word == "REFUSE") return Reaction::Refuse;
     return Reaction::None;
 }
+
+bool Readable(std::string_view line) noexcept { return TakeHead(line); }
 
 std::optional<int> ParseKey(std::string_view line) {
     if (!TakeHead(line)) return std::nullopt;

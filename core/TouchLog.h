@@ -54,6 +54,10 @@ struct Line {
 
 std::optional<Line> ParseLine(std::string_view line);
 
+// Whether a line is one of those the mod writes about touching, told something or not. A log with many lines and none of
+// these is written in a way this version can't read.
+bool Readable(std::string_view line) noexcept;
+
 // The touch key's scan code, from the lines that say which one is in force: when the mod reads its ini, and when a new
 // key is saved.
 std::optional<int> ParseKey(std::string_view line);

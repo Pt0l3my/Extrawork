@@ -2,7 +2,7 @@
 #
 # Linux: the game-free core and its tests.    Windows (MSVC, vcpkg): the DLL as well.
 cmake_minimum_required(VERSION 3.24)
-project(TouchingYouSkyrimNet VERSION 0.2.1 LANGUAGES CXX)
+project(TouchingYouSkyrimNet VERSION 0.2.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -35,7 +35,7 @@ namespace t = bridge::touch;
 
 double TimeOf(const std::string& line) {
     int h = 0, m = 0, s = 0, ms = 0;
-    std::sscanf(line.c_str(), "[%d:%d:%d.%d]", &h, &m, &s, &ms);
+    std::sscanf(line.c_str(), "[%d:%d:%d%*c%d]", &h, &m, &s, &ms);
     return h * 3600.0 + m * 60.0 + s + ms / 1000.0;
 }
 
@@ -58,11 +58,11 @@ std::vector<t::Event> Play(t::Story& story) {
 }
 
 t::Line L(const char* text) {
-    const auto line = t::ParseLine(std::string("[12:00:00.000] [ 1] [I] ") + text);
+    const auto line = t::ParseLine(std::string("[12:00:00:000] [info] ") + text);
     CHECK(line.has_value());
     return line.value_or(t::Line{});
 }
-bool Ignored(const char* text) { return !t::ParseLine(std::string("[12:00:00.000] [ 1] [I] ") + text); }
+bool Ignored(const char* text) { return !t::ParseLine(std::string("[12:00:00:000] [info] ") + text); }
 
 void TestText() {
     SAME(JsonString("a\"b\\c\n\x01"), "\"a\\\"b\\\\c\\n\\u0001\"");
@@ -105,6 +105,13 @@ void TestLog() {
     CHECK(Ignored("[Touch] THROWN hit Braith [0001A6D9] speed=500.0 skipped: child (always excluded)"));
     for (const char* broken : {"", "[", "[]", "[a] [b]", "[a] [b] [c]", "[a] [b] [c] ", "[a] [b] [c] [View]", "[a] [b] [c] [View]   ", "[a] [b] [c] [Grab] START [", "plain text"})
         CHECK(!t::ParseLine(broken));
+    // the mod's code holds both of these formats, "[%H:%M:%S:%e] [%l] %v" and "[%T.%e] [%=5t] [%L] %v"; it uses the first
+    for (const char* head : {"[22:53:28:718] [info] ", "[22:53:28.718] [36576] [I] ", "[22:53:28.718] [ 657 ] [I] "}) {
+        const auto line = t::ParseLine(std::string(head) + "[View] START Lydia [000A2C94] rank=1 dist=92");
+        CHECK(line && line->kind == t::LineKind::ViewStart && line->who.id == 0xA2C94);
+        CHECK(t::Readable(std::string(head) + "[View]   t=1.0 camera off=0.0") && !t::Readable(std::string(head) + "[Voice]   voice given back: true"));
+    }
+    CHECK(!t::Readable("[View] START Lydia [000A2C94] rank=1") && !t::Readable("") && !t::Readable("[a] [b] [c] [d] [e] [f] [View] x"));
 }
 
 void TestTail() {
@@ -272,13 +279,13 @@ void TestPullingAway() {
     story.Feed(L("[View] START Ysolda [0001A68C] rank=4"), 16.1);
     CHECK(story.Feed(L("[View] END reason=closed by the player touches=0"), 16.5).empty());
 
-    CHECK(t::ParseKey("[12:00:00.000] [ 1] [I] [Touch] settings: key=0x25 tap=0.4s maxDist=250") == 37);
-    CHECK(t::ParseKey("[12:00:00.000] [ 1] [I] [Keys] open=34 both=42") == 34);
-    CHECK(!t::ParseKey("[12:00:00.000] [ 1] [I] [Touch] START Lydia [000A2C94]") && !t::ParseKey("[Keys] open=34") && !t::ParseKey(""));
-    SAME(t::ParseSkipped("[12:00:00.000] [ 1] [I] [View] no NPC under the crosshair\r\n").value_or("-"), "no NPC under the crosshair");
-    SAME(t::ParseSkipped("[12:00:00.000] [ 1] [I] [Grab] Lydia [000A2C94] skipped: too far dist=300").value_or("-"), "Lydia [000A2C94] skipped: too far dist=300");
-    CHECK(!t::ParseLine("[12:00:00.000] [ 1] [I] [View] no NPC under the crosshair") && !t::ParseLine("[12:00:00.000] [ 1] [I] [Grab] Lydia [000A2C94] skipped: too far dist=300"));
-    CHECK(!t::ParseSkipped("[12:00:00.000] [ 1] [I] [View] START Lydia [000A2C94] rank=4") && !t::ParseSkipped(""));
+    CHECK(t::ParseKey("[12:00:00:000] [info] [Touch] settings: key=0x25 tap=0.4s maxDist=250") == 37);
+    CHECK(t::ParseKey("[12:00:00:000] [info] [Keys] open=34 both=42") == 34);
+    CHECK(!t::ParseKey("[12:00:00:000] [info] [Touch] START Lydia [000A2C94]") && !t::ParseKey("[Keys] open=34") && !t::ParseKey(""));
+    SAME(t::ParseSkipped("[12:00:00:000] [info] [View] no NPC under the crosshair\r\n").value_or("-"), "no NPC under the crosshair");
+    SAME(t::ParseSkipped("[12:00:00:000] [info] [Grab] Lydia [000A2C94] skipped: too far dist=300").value_or("-"), "Lydia [000A2C94] skipped: too far dist=300");
+    CHECK(!t::ParseLine("[12:00:00:000] [info] [View] no NPC under the crosshair") && !t::ParseLine("[12:00:00:000] [info] [Grab] Lydia [000A2C94] skipped: too far dist=300"));
+    CHECK(!t::ParseSkipped("[12:00:00:000] [info] [View] START Lydia [000A2C94] rank=4") && !t::ParseSkipped(""));
 }
 
 void TestIniFile() {
