@@ -54,6 +54,10 @@ struct Line {
 
 std::optional<Line> ParseLine(std::string_view line);
 
+// The touch key's scan code, from the lines that say which one is in force: when the mod reads its ini, and when a new
+// key is saved.
+std::optional<int> ParseKey(std::string_view line);
+
 // "WELCOME" and so on; None for a word this version doesn't know.
 Reaction ParseReaction(std::string_view word) noexcept;
 

@@ -1,11 +1,12 @@
 # Touching You for SkyrimNet
 
-Lets SkyrimNet's NPCs know what happens in Touching You: that you touched them, how they took it, and who saw it.
+Lets SkyrimNet's NPCs know what happens in Touching You: that you touched them, how they took it, and who saw it. They can pull away if they want to, and every setting of Touching You's ini is on SkyrimNet's settings page.
 
 ## You need
 
 - [SkyrimNet](https://github.com/FatelessAI/SkyrimNet-GamePlugin) 1.5 (0.30 or later may work, with no promise)
 - [Touching You](https://www.nexusmods.com/skyrimspecialedition/mods/205109) 0.4.0 and everything it needs
+- [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444)
 
 ## Install
 
@@ -22,6 +23,14 @@ Install the zip with Mod Organizer 2 or Vortex, like any mod. It has no plugin f
 
 After a strong moment (a warning, a refusal, a kiss, a hand pulled free, a hit) the NPC answers out loud, at most once every 45 seconds.
 
+## What NPCs can do
+
+| Action | What happens |
+|---|---|
+| Pull away | The NPC you are touching, or whose hand you hold, ends it. The touch screen closes, or the hand is let go. |
+
+It is offered only to that NPC, and only while it lasts. Turn it off with *NPCs may pull away*. NPCs can't start a touch: Touching You only has touches that you begin.
+
 ## Settings
 
 | Setting | Default | What it does |
@@ -31,10 +40,22 @@ After a strong moment (a warning, a refusal, a kiss, a hand pulled free, a hit) 
 | Touches told together | 4 seconds | Longer means fewer events |
 | Who gets to know | Whoever can see it | Or only the two of you |
 | Answer out loud | Strong moments | Or never, or every touch |
+| NPCs may pull away | on | See above |
+
+## Touching You's own settings
+
+Below these, the page has all 177 settings of `hcInteraction.ini` that Touching You 0.4.0 reads: keys, distances, how patient NPCs are, holding hands, the touch screen, sounds, throwing and so on. Four more keys in that file do nothing in this version and are left out (`iArmStage`, `fLeanSpeed` under `[HeadPat]`, `fGroinHandPitch` and `fGroinHandDepth`).
+
+- **What you change is written into the ini, and nothing else.** Your own values, the comments and what you set in the game stay. SkyrimNet's page can't read the ini, so it shows Touching You's defaults until you change something. The bridge's log lists the values of yours that differ.
+- **When it counts:** the next time the touch screen opens. A new touch key counts at once if you have SkyUI, otherwise after a restart. Throwing and carrying need a restart, as their headings say.
+- **What goes into Touching You's file** can also be *The whole page*, which makes the ini say what the page says at every start, or *Nothing*.
+- **After an update of Touching You**, your changes on the page are written into the new ini.
+- **A copy** of your ini from before the first change is kept as `hcInteraction before SkyrimNet.ini` in `Documents/My Games/Skyrim Special Edition/SKSE`.
+
+Touching You also has a small MCM of its own for its keys, sounds, captions and hands, which needs SkyUI and `TouchingYouMCM.esp`. Both ways work side by side.
 
 ## Good to know
 
-- NPCs can't start or stop a touch themselves: Touching You has no way for another mod to ask for that.
 - The bridge reads `hcInteraction.log`. Don't write-protect it.
 - If NPCs seem to know nothing, turn on *Write events to the log* and read `TouchingYouSkyrimNet.log` in `Documents/My Games/Skyrim Special Edition/SKSE`.
 
@@ -42,7 +63,7 @@ After a strong moment (a warning, a refusal, a kiss, a hand pulled free, a hit) 
 
 Touching You has no API and sends no events, but writes a line to `hcInteraction.log` for everything it does. The bridge reads the lines as they are added. At the start it looks in the mod's DLL for the wording of the lines it reads, and warns in its own log when a version words them otherwise.
 
-It changes no file, record or script of Touching You.
+To pull away, an NPC presses Touching You's own touch key through SKSE, as you would to let go. The bridge changes no record, script or code of Touching You, and of its files only the ini, as described above.
 
 ## Rules it keeps
 

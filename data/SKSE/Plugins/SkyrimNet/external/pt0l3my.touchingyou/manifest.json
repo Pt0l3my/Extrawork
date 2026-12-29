@@ -3,7 +3,7 @@
   "type": "bundle",
   "title": "Touching You for SkyrimNet",
   "tagline": "NPCs know when you touch them, and so does whoever is watching.",
-  "description": "Tells SkyrimNet what happens in Touching You: a touch and how the NPC took it, a hand held or pulled free, a thrown object that hit, clothes that came off. Intimate details are blurred unless you say otherwise on its settings page. Needs Touching You 0.4.0 and the bridge's SKSE plugin, TouchingYouSkyrimNet.dll.",
+  "description": "Tells SkyrimNet what happens in Touching You: a touch and how the NPC took it, a hand held or pulled free, a thrown object that hit, clothes that came off. An NPC can decide to pull away, and every setting of Touching You's ini is on the settings page. Intimate details are blurred unless you say otherwise on its settings page. Needs Touching You 0.4.0 and the bridge's SKSE plugin, TouchingYouSkyrimNet.dll.",
   "author": "Pt0l3my",
   "tags": [
     "dialogue",
@@ -11,6 +11,7 @@
   ],
   "nsfw": true,
   "icon": "hand",
-  "version": "0.1.0",
-  "min_skyrimnet_version": "0.30.0"
+  "version": "0.2.0",
+  "min_skyrimnet_version": "0.30.0",
+  "action_contract_version": 2
 }

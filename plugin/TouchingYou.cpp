@@ -2,8 +2,9 @@
 //
 // Touching You has no API and sends no events, so the bridge reads the log it writes and flushes line by line
 // (core/TouchLog.h). A worker thread reads the log four times a second or so, turns it into a few sentences
-// (core/TouchStory.h), hands each to the main thread to find out who may know of it, and sends it. Touching You itself is
-// never patched, called or changed.
+// (core/TouchStory.h), hands each to the main thread to find out who may know of it, and sends it. An NPC who decides to
+// pull away does it with the mod's own touch key, which lets go of a hand and closes the touch screen. The page's settings
+// of the mod itself go into its ini (OwnSettings.h). Its code is never patched.
 
 #include "plugin/PCH.h"
 
@@ -12,6 +13,8 @@
 #include "core/TouchLog.h"
 #include "core/TouchStory.h"
 #include "plugin/Game.h"
+#include "plugin/OwnSettings.h"
+#include "plugin/Papyrus.h"
 #include "plugin/SkyrimNet.h"
 
 namespace {
@@ -21,6 +24,7 @@ namespace touch = bridge::touch;
 
 constexpr const char* kPlugin = "TouchingYou";   // the settings page, settings/TouchingYou.yaml
 constexpr const char* kEvent = "touchingyou_touch";
+constexpr const char* kPullAway = "TouchingYou.PullAway";   // the action's nativeHandler
 constexpr std::uint32_t kPlayer = 0x14;
 
 enum class Answers { Never, Strong, Always };
@@ -32,6 +36,8 @@ struct Settings {
     float range = 1500.0F;
     Answers answers = Answers::Strong;
     int cooldown = 45;
+    bool pullAway = true;
+    touch::IniMode iniMode = touch::IniMode::Changes;
     bool showEvents = false;
 };
 
@@ -42,7 +48,7 @@ struct Outgoing {
     std::vector<std::uint32_t> audience;
 };
 
-std::mutex g_lock;   // guards the four below
+std::mutex g_lock;   // guards the six below
 std::vector<Outgoing> g_outgoing;
 std::string g_player;
 struct {
@@ -50,8 +56,15 @@ struct {
     std::uint64_t npc = 0, player = 0;
 } g_now;
 std::set<std::uint64_t> g_adults;   // who may be told g_now's line: nobody else is, whoever they are
+bool g_mayPull = false;             // the setting
+struct {
+    std::uint32_t npc = 0;          // who wants to pull away; 0 for nobody
+    double until = 0;
+    bool pressed = false;           // the key has been pressed for them
+} g_pull;
 
 std::atomic<bool> g_reset{true};
+std::atomic<bool> g_playing{false};
 double g_lastAnswer = -1000;   // main thread
 
 Settings ReadSettings() {
@@ -68,6 +81,9 @@ Settings ReadSettings() {
     const std::string answers = sn::Setting(kPlugin, "answers", "Strong moments");
     s.answers = answers == "Never" ? Answers::Never : answers == "Every touch" ? Answers::Always : Answers::Strong;
     s.cooldown = sn::Number(kPlugin, "answerCooldown", 45, 5, 600);
+    s.pullAway = sn::Switch(kPlugin, "pullAway", true);
+    const std::string ini = sn::Setting(kPlugin, "iniMode", "What I change here");
+    s.iniMode = ini == "The whole page" ? touch::IniMode::Page : ini == "Nothing" ? touch::IniMode::Nothing : touch::IniMode::Changes;
     s.showEvents = sn::Switch(kPlugin, "logEvents", false);
     return s;
 }
@@ -98,7 +114,8 @@ void Prepare(const touch::Event& event, const Settings& settings) {
     if (settings.witnesses)
         for (const std::uint32_t id : game::Witnesses(npc, player, settings.range, event.intimate)) out.audience.push_back(id);
     const double now = game::Seconds();
-    const bool wanted = settings.answers == Answers::Always || (settings.answers == Answers::Strong && event.strong);
+    // who pulled away has said what they had to say as they decided on it
+    const bool wanted = event.kind != touch::EventKind::PulledAway && (settings.answers == Answers::Always || (settings.answers == Answers::Strong && event.strong));
     if (wanted && now - g_lastAnswer >= settings.cooldown) {
         out.answer = true;
         g_lastAnswer = now;
@@ -138,6 +155,60 @@ std::string GrownFor(std::uint64_t uuid) {
     return g_adults.contains(uuid) ? "yes" : "";
 }
 
+// ------------------------------------------------------------------ pulling away
+
+bool CanPullAway(std::uint64_t uuid) {
+    const std::scoped_lock lock(g_lock);
+    return g_mayPull && uuid != 0 && uuid == g_now.npc && !g_now.line.empty() && g_pull.npc == 0;
+}
+
+// Main thread, from SkyrimNet: only asks. The worker knows from the log whether the touch is still going on.
+bool PullAway(std::uint64_t uuid) {
+    if (!CanPullAway(uuid)) return false;
+    const std::uint32_t id = sn::FormId(uuid);
+    auto* npc = game::Find(id);
+    if (game::Refused(npc) || npc->IsPlayerRef() || npc->IsDead()) return false;
+    const std::scoped_lock lock(g_lock);
+    g_pull = {id, game::Seconds() + 8, false};
+    return true;
+}
+
+// Main thread. SKSE's own Input.TapKey, so the mod sees its key pressed as if the player had done it. Not while the game
+// is paused, when the key would go to a menu and Touching You doesn't listen.
+void PressFor(std::uint32_t npc) {
+    auto* ui = RE::UI::GetSingleton();
+    if (!ui || ui->GameIsPaused() || ui->IsMenuOpen(RE::Console::MENU_NAME)) return;
+    {
+        const std::scoped_lock lock(g_lock);
+        if (g_pull.npc != npc || g_pull.pressed) return;
+        g_pull.pressed = true;
+    }
+    if (!papyrus::Global("Input", "TapKey", {papyrus::Value::Number(own::TouchKey())})) SKSE::log::warn("SKSE's Input.TapKey couldn't be called: the touch goes on");
+}
+
+// The worker, before it reads the log: what the key ends from here on is the NPC's doing.
+void HelpPull(touch::Story& story, double now) {
+    std::uint32_t npc = 0;
+    bool pressed = false, late = false;
+    {
+        const std::scoped_lock lock(g_lock);
+        npc = g_pull.npc;
+        pressed = g_pull.pressed;
+        late = now > g_pull.until;
+        if (npc == 0) return;
+        if (pressed || late) g_pull = {};
+    }
+    if (pressed) return story.PullAway(npc, now);
+    const auto current = story.Current(now);
+    if (late || !current || current->who.id != npc) {
+        SKSE::log::info("{:08X} wanted to pull away, but {}", npc, late ? "the game was paused too long" : "it was over already");
+        const std::scoped_lock lock(g_lock);
+        g_pull = {};
+        return;
+    }
+    game::Main([npc] { PressFor(npc); });
+}
+
 void Work(std::filesystem::path path) {
     LogTail tail(std::move(path));
     tail.ToEnd();
@@ -153,16 +224,21 @@ void Work(std::filesystem::path path) {
                 settings = ReadSettings();
                 story.Use(settings.story);
                 const std::scoped_lock lock(g_lock);
+                g_mayPull = settings.enabled && settings.pullAway;
                 if (!g_player.empty()) story.Player(g_player);
             }
+            own::Tick(now, g_playing, settings.iniMode);
             if (g_reset.exchange(false)) {
                 story.Reset();
                 nextSettings = 0;
             }
             std::vector<touch::Event> events;
             const auto add = [&](std::vector<touch::Event> more) { std::move(more.begin(), more.end(), std::back_inserter(events)); };
-            for (const std::string& line : tail.Read())
+            HelpPull(story, now);
+            for (const std::string& line : tail.Read()) {
                 if (const auto parsed = touch::ParseLine(line)) add(story.Feed(*parsed, now));
+                else if (const auto key = touch::ParseKey(line)) own::TouchKeyIs(*key);
+            }
             add(story.Tick(now));
 
             const auto current = settings.enabled ? story.Current(now) : std::nullopt;
@@ -228,13 +304,17 @@ void Start() {
         return;
     }
     if (SpeaksOurLanguage(mod)) SKSE::log::info("Touching You found, its log readable");
+    own::Start(kPlugin);
+    if (sn::Action(kPullAway, CanPullAway, [](std::uint64_t uuid, const char*) { return PullAway(uuid); })) SKSE::log::info("The action is ready");
+    else SKSE::log::info("No action: NPCs' own decisions need SkyrimNet 1.5 or later");
     if (!sn::EventType(kEvent, "Touch", "The player touches an NPC, takes their hand or undresses them, and what the NPC does about it (Touching You)")) return;
     std::thread(Work, *folder / "hcInteraction.log").detach();
     SKSE::log::info("Listening");
 }
 
-void OnGame() {
+void OnGame(bool playing) {
     g_reset = true;
+    g_playing = playing;
     game::Main([] {
         Publish(std::nullopt);
         g_lastAnswer = -1000;
@@ -242,6 +322,7 @@ void OnGame() {
         const std::scoped_lock lock(g_lock);
         g_player = name;
         g_outgoing.clear();
+        g_pull = {};
     });
 }
 
@@ -249,9 +330,9 @@ void OnSkse(SKSE::MessagingInterface::Message* message) {
     if (!message) return;
     switch (message->type) {
         case SKSE::MessagingInterface::kDataLoaded: Start(); break;
-        case SKSE::MessagingInterface::kPreLoadGame:
+        case SKSE::MessagingInterface::kPreLoadGame: OnGame(false); break;
         case SKSE::MessagingInterface::kPostLoadGame:
-        case SKSE::MessagingInterface::kNewGame: OnGame(); break;
+        case SKSE::MessagingInterface::kNewGame: OnGame(true); break;
         default: break;
     }
 }

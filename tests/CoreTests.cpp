@@ -1,5 +1,7 @@
 // The bridge's game-free parts, tested without the game.
 
+#include "core/IniFile.h"
+#include "core/IniSettings.h"
 #include "core/LogTail.h"
 #include "core/Text.h"
 #include "core/TouchLog.h"
@@ -239,6 +241,159 @@ void TestTouchDetails() {
     CHECK(hand.Feed(L("[Grab] END reason=key released elapsed=1.00s npcMoved=0"), 6).empty());
 }
 
+void TestPullingAway() {
+    t::Story story;
+    story.Player("Dov");
+    story.Feed(L("[View] START Lydia [000A2C94] rank=4"), 0);
+    story.PullAway(0xA2C94, 1);
+    auto events = story.Feed(L("[View] END reason=closed by the player touches=0"), 1.3);
+    CHECK(events.size() == 1);
+    if (!events.empty()) {
+        SAME(events[0].text, "Lydia pulls away from Dov's touch.");
+        CHECK(events[0].kind == t::EventKind::PulledAway && !events[0].strong && !events[0].intimate);
+    }
+    // it counts once: the next end is the player's again
+    story.Feed(L("[View] START Lydia [000A2C94] rank=4"), 2);
+    CHECK(story.Feed(L("[View] END reason=closed by the player touches=0"), 2.5).empty());
+
+    story.Feed(L("[Grab] START Lydia [000A2C94] rank=0 touches=1 -> MILD dist=80"), 5);
+    story.PullAway(0xA2C94, 6);
+    events = story.Feed(L("[Grab] END reason=key pressed again elapsed=1.00s npcMoved=0"), 6.2);
+    CHECK(events.size() == 1);
+    if (!events.empty()) SAME(events[0].text, "Lydia takes their hand out of Dov's.");
+
+    // an end long after, or with somebody else, isn't theirs
+    story.Feed(L("[Grab] START Lydia [000A2C94] rank=0 touches=1 -> MILD dist=80"), 10);
+    story.PullAway(0xA2C94, 11);
+    CHECK(story.Feed(L("[Grab] END reason=key pressed again elapsed=1.00s npcMoved=0"), 15).empty());
+    story.PullAway(0xA2C94, 16);
+    story.Feed(L("[View] START Ysolda [0001A68C] rank=4"), 16.1);
+    CHECK(story.Feed(L("[View] END reason=closed by the player touches=0"), 16.5).empty());
+
+    CHECK(t::ParseKey("[12:00:00.000] [ 1] [I] [Touch] settings: key=0x25 tap=0.4s maxDist=250") == 37);
+    CHECK(t::ParseKey("[12:00:00.000] [ 1] [I] [Keys] open=34 both=42") == 34);
+    CHECK(!t::ParseKey("[12:00:00.000] [ 1] [I] [Touch] START Lydia [000A2C94]") && !t::ParseKey("[Keys] open=34") && !t::ParseKey(""));
+}
+
+void TestIniFile() {
+    const std::string text = "\xEF\xBB\xBF[One]\r\n; first = no\r\nfA = 1.5\r\nB=2\r\n\r\n; of Two\r\n[Two]\r\nfa = x ; y\r\nempty = \r\n[one]\r\nb = 3\r\n";
+    IniFile file(text);
+    SAME(file.Text(), text);
+    SAME(file.Get("ONE", "FA").value_or("-"), "1.5");
+    SAME(file.Get("One", "B").value_or("-"), "3");   // the last one counts
+    SAME(file.Get("Two", "fA").value_or("-"), "x ; y");
+    SAME(file.Get("Two", "empty").value_or("-"), "");
+    CHECK(!file.Get("One", "first") && !file.Get("Three", "fA") && file.Has("two") && !file.Has("Three"));
+    file.Set("One", "fA", "2.5");
+    file.Set("Two", "empty", " a\r\n[b] ");
+    file.Set("Two", "New", "1");
+    file.Set("Three", "C", "4");
+    SAME(file.Text(), "\xEF\xBB\xBF[One]\r\n; first = no\r\nfA = 2.5\r\nB=2\r\n\r\n; of Two\r\n[Two]\r\nfa = x ; y\r\nempty = a  [b]\r\nNew = 1\r\n[one]\r\nb = 3\r\n\r\n[Three]\r\nC = 4\r\n");
+    IniFile bare("[A]\nk=1");
+    SAME(bare.Text(), "[A]\nk=1");
+    bare.Set("A", "k", "2");
+    SAME(bare.Text(), "[A]\nk=2");
+    IniFile none("");
+    none.Set("A", "k", "2");
+    SAME(none.Text(), "[A]\nk = 2\n");
+}
+
+// The file as the mod ships it, by the table: the real one isn't the bridge's to copy.
+std::string ShippedIni() {
+    std::string text, section;
+    for (const auto& s : t::IniSettings()) {
+        if (section != s.section) text += "[" + std::string(section = s.section) + "]\r\n";
+        text += "; about " + std::string(s.key) + "\r\n" + s.key + " = " + t::ToIni(s, s.standard).value_or("?") + "\r\n";
+    }
+    return text;
+}
+
+void TestIniSettings() {
+    std::map<std::string, std::string> page;
+    for (const auto& s : t::IniSettings()) {
+        CHECK(page.emplace(t::PageKey(s), s.standard).second);
+        const auto value = t::ToIni(s, s.standard);
+        CHECK(value.has_value());
+        if (value && !t::SameValue(s, *value, *value)) CHECK(false);
+        if (s.kind == t::Kind::Whole || s.kind == t::Kind::Number) CHECK(s.lowest < s.highest && value && t::SameValue(s, *value, s.standard));   // within its limits
+    }
+    CHECK(page.size() == 177);
+    const std::string shipped = ShippedIni();
+    using enum t::IniMode;
+
+    // nothing said beside the defaults: not a byte changes, whatever the player has in the file
+    for (const auto mode : {Changes, Page, Nothing}) SAME(t::UpdateIni(shipped, page, mode).text, shipped);
+    IniFile own(shipped);
+    own.Set("Touch", "iKey", "34");
+    own.Set("View", "fKissDistance", "60.5");
+    auto update = t::UpdateIni(own.Text(), page, Changes);
+    SAME(update.text, own.Text());
+    CHECK(update.kept.size() == 2 && update.changed.empty());
+    if (!update.kept.empty()) SAME(update.kept[0], "[Touch] iKey = 34");
+
+    // a change on the page goes in, and only that
+    page["Touch_fHoldTime"] = "0.75";
+    page["Grab_fHoldTime"] = "1.25";
+    page["Hand_iModel"] = "Female";
+    page["View_bCoverUp"] = "false";
+    page["TouchSounds_sKiss"] = "";
+    update = t::UpdateIni(own.Text(), page, Changes);
+    CHECK(update.changed.size() == 5 && !update.keys && update.refused.empty());
+    IniFile after(update.text);
+    SAME(after.Get("Touch", "fHoldTime").value_or("-"), "0.750000");
+    SAME(after.Get("Grab", "fHoldTime").value_or("-"), "1.250000");
+    SAME(after.Get("Hand", "iModel").value_or("-"), "2");
+    SAME(after.Get("View", "bCoverUp").value_or("-"), "false");
+    SAME(after.Get("TouchSounds", "sKiss").value_or("-"), "");
+    SAME(after.Get("Touch", "iKey").value_or("-"), "34");
+    CHECK(update.text.find("; about fHoldTime") != std::string::npos);
+    // the same page again changes nothing
+    SAME(t::UpdateIni(update.text, page, Changes).text, update.text);
+
+    // what the player then sets in the game stays, until the page says something new
+    after.Set("Touch", "fHoldTime", "0.300000");
+    SAME(t::UpdateIni(after.Text(), page, Changes).text, after.Text());
+    page["Touch_fHoldTime"] = "0.5";   // back to the default is news too
+    update = t::UpdateIni(after.Text(), page, Changes);
+    SAME(IniFile(update.text).Get("Touch", "fHoldTime").value_or("-"), "0.500000");
+    CHECK(update.changed.size() == 1);
+
+    // a new copy of the file, after an update of the mod, gets the page's changes again
+    update = t::UpdateIni(shipped, page, Changes);
+    CHECK(update.changed.size() == 4);
+
+    // the whole page: the player's own values give way
+    update = t::UpdateIni(own.Text(), page, Page);
+    SAME(IniFile(update.text).Get("Touch", "iKey").value_or("-"), "37");
+    SAME(IniFile(update.text).Get("View", "fKissDistance").value_or("-"), "79.000000");
+    CHECK(update.keys && update.kept.empty());
+    // and nothing at all
+    SAME(t::UpdateIni(own.Text(), page, Nothing).text, own.Text());
+
+    // keys: G is 34, and a mouse button, N, F6 or none can't be the touch key
+    page["Touch_iKey"] = "71";
+    page["Touch_iBothKey"] = "Left Alt";
+    update = t::UpdateIni(shipped, page, Changes);
+    SAME(IniFile(update.text).Get("Touch", "iKey").value_or("-"), "34");
+    SAME(IniFile(update.text).Get("Touch", "iBothKey").value_or("-"), "56");
+    CHECK(update.keys);
+    for (const char* bad : {"5", "78", "117", "-1", "0", "9", "27", "16", "x", ""}) {
+        page["Touch_iKey"] = bad;
+        update = t::UpdateIni(shipped, page, Changes);
+        CHECK(update.refused.size() == 1);
+        SAME(IniFile(update.text).Get("Touch", "iKey").value_or("-"), "37");
+    }
+    // out of range is held to the range; a line break can't start a new line
+    page["Touch_fHoldTime"] = "99";
+    page["Cheek_sFaceSpots"] = "chin,1,2\n[Touch]\niKey = 1";
+    update = t::UpdateIni(shipped, page, Changes);
+    SAME(IniFile(update.text).Get("Touch", "fHoldTime").value_or("-"), "5.000000");
+    SAME(IniFile(update.text).Get("Cheek", "sFaceSpots").value_or("-"), "chin,1,2 [Touch] iKey = 1");
+    SAME(IniFile(update.text).Get("Touch", "iKey").value_or("-"), "37");
+    // a page that doesn't answer for a setting leaves it alone
+    CHECK(t::UpdateIni(own.Text(), {}, Page).text == own.Text());
+}
+
 }  // namespace
 
 int main() {
@@ -247,6 +402,9 @@ int main() {
     TestTail();
     TestTouchStory();
     TestTouchDetails();
+    TestPullingAway();
+    TestIniFile();
+    TestIniSettings();
     if (failures == 0) std::puts("all core tests passed");
     return failures == 0 ? 0 : 1;
 }

@@ -12,6 +12,7 @@ int (*registerEvent)(const char*, const char*, std::uint32_t, std::uint32_t, con
 bool (*registerEventSchema)(const char*, const char*, const char*, const char*, const char*, const char*) = nullptr;
 std::uint64_t (*formIdToUuid)(std::uint32_t) = nullptr;
 std::uint32_t (*uuidToFormId)(std::uint64_t) = nullptr;
+std::string (*getPluginConfig)(const char*) = nullptr;
 std::string (*getPluginConfigValue)(const char*, const char*, const char*) = nullptr;
 bool (*registerUuidDecorator)(const char*, const char*, std::function<std::string(std::uint64_t)>) = nullptr;
 bool (*registerNativeActionHandler)(const char*, std::function<bool(std::uint64_t)>, std::function<bool(std::uint64_t, const char*)>) = nullptr;
@@ -51,6 +52,7 @@ bool Connect() {
     Find(module, registerEventSchema, "PublicRegisterEventSchema");
     Find(module, formIdToUuid, "PublicFormIDToUUID");
     Find(module, uuidToFormId, "PublicUUIDToFormID");
+    Find(module, getPluginConfig, "PublicGetPluginConfig");
     Find(module, getPluginConfigValue, "PublicGetPluginConfigValue");
     Find(module, registerUuidDecorator, "PublicRegisterUuidDecorator");
     Find(module, registerNativeActionHandler, "PublicRegisterNativeActionHandler");
@@ -120,6 +122,21 @@ std::string Setting(const char* plugin, const char* key, const char* fallback) {
     } catch (...) {
     }
     return fallback;
+}
+
+std::optional<std::string> Stored(const char* plugin, const char* key) {
+    constexpr const char* kNothing = "<no such value>";
+    std::string value = Setting(plugin, key, kNothing);
+    if (value == kNothing) return std::nullopt;
+    return value;
+}
+
+std::string Page(const char* plugin) {
+    try {
+        if (getPluginConfig) return getPluginConfig(plugin);
+    } catch (...) {
+    }
+    return "";
 }
 
 bool Switch(const char* plugin, const char* key, bool fallback) {

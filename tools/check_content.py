@@ -14,7 +14,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 NAME, MAIN, DECORATOR = "TouchingYou", "plugin/TouchingYou.cpp", "touchingyou"
-TYPES = {"bool": bool, "int": int, "float": (int, float), "select": str, "string": str}
+TYPES = {"bool": bool, "int": int, "float": (int, float), "select": str, "string": str, "hotkey": int}
 CATEGORIES = {"combat", "follower", "movement", "items", "economy", "magic", "expression", "relationships", "intimacy", "world"}
 OPERATORS = {"==", "!=", ">", "<", ">=", "<="}
 problems = []
@@ -33,7 +33,20 @@ def read_by_code(source):
         found[key] = ("int", *map(int, numbers))
     for key, value in re.findall(r'sn::Setting\(kPlugin, "(\w+)", "([^"]*)"\)', source):
         found[key] = ("select", value, None, None)
+    # Touching You's own settings: one table for the DLL, compared with the page line by line
+    for section, key, kind, value, low, high, _ in own_settings():
+        value = {"Switch": value == "true", "Text": value, "Choice": value}.get(kind) if kind in ("Switch", "Text", "Choice") else float(value)
+        limits = (float(low), float(high)) if kind in ("Whole", "Number") else (None, None)
+        kinds = {"Switch": "bool", "Whole": "int", "Number": "float", "Text": "string", "Key": "hotkey", "Choice": "select"}
+        found[f"{section}_{key}"] = (kinds[kind], value, *limits)
     return found
+
+
+def own_settings():
+    table = ROOT / "core/IniSettings.cpp"
+    if not table.exists():
+        return []
+    return re.findall(r'^    \{"(\w+)", "(\w+)", Kind::(\w+), "([^"]*)", ([-\d.]+), ([-\d.]+), "([^"]*)"\},$', table.read_text("utf-8"), re.M)
 
 
 def check_settings(folder, name, source):
@@ -44,6 +57,8 @@ def check_settings(folder, name, source):
     if page["plugin"]["name"] != name:
         wrong(files[0].name, "plugin.name isn't the name the DLL asks for")
     code, shown = read_by_code(source), {}
+    shown_twice, labels = set(), set()
+    choices = {f"{section}_{key}": [c.rpartition("=")[0] for c in listed.split("|")] for section, key, kind, *_, listed in own_settings() if kind == "Choice"}
     for field in page["schema"]["fields"]:
         key, kind, default = field["path"], field["type"], field["defaultValue"]
         shown[key] = field
@@ -51,6 +66,14 @@ def check_settings(folder, name, source):
             wrong(key, "no name or description")
         if kind not in TYPES or not isinstance(default, TYPES[kind]) or (kind == "int" and isinstance(default, bool)):
             wrong(key, f"the default {default!r} is no {kind}")
+        if key in shown_twice:
+            wrong(key, "twice on the page")
+        shown_twice.add(key)
+        if (field["category"], field["name"]) in labels:
+            wrong(key, "another field of its category has the same name")
+        labels.add((field["category"], field["name"]))
+        if kind in ("int", "float") and not field["min"] <= default <= field["max"]:
+            wrong(key, "the default is out of its limits")
         if kind == "select" and default not in field["options"]:
             wrong(key, "the default isn't one of the options")
         if key not in code:
@@ -58,7 +81,9 @@ def check_settings(folder, name, source):
         elif code[key] != (kind, default, field.get("min"), field.get("max")):
             wrong(key, f"the page says {(kind, default, field.get('min'), field.get('max'))}, the DLL {code[key]}")
         # an option the DLL compares with must be spelled the same on both sides
-        for option in field.get("options", []):
+        if key in choices and choices[key] != field["options"]:
+            wrong(key, "the options aren't the DLL's")
+        for option in field.get("options", []) if key not in choices else []:
             if option != default and f'"{option}"' not in source and f'"{option}"' not in GAME:
                 wrong(key, f"the DLL doesn't know the option {option!r}")
     for key in code.keys() - shown.keys():
@@ -66,7 +91,8 @@ def check_settings(folder, name, source):
 
 
 def check_actions(folder, source, manifest):
-    handlers = set(re.findall(r'\{"(\w+\.\w+)", "\w+", ', source))
+    handlers = set(re.findall(r'\{"(\w+\.\w+)", "\w+", |constexpr const char\* \w+ = "(\w+\.[A-Z]\w+)"', source))
+    handlers = {a or b for a, b in handlers}
     used = set()
     for path in sorted((folder / "actions").glob("*.yaml")):
         action = yaml.safe_load(path.read_text("utf-8"))

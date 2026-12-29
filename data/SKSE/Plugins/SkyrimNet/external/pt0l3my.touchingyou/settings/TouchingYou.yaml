@@ -4,7 +4,7 @@
 
 plugin:
   name: "TouchingYou"
-  version: "0.1.0"
+  version: "0.2.0"
   description: "What NPCs are told when you use Touching You on them, who else gets to know, and when they answer out loud. Children are never part of any of it, whatever is set here."
 
 schema:
@@ -96,9 +96,1400 @@ schema:
       max: 600
       category: "Answers"
 
+    - name: "NPCs may pull away"
+      path: "pullAway"
+      type: "bool"
+      description: "Lets an NPC you are touching, or whose hand you hold, decide to end it. Needs SkyrimNet 1.5."
+      defaultValue: true
+      category: "What NPCs may do"
+
     - name: "Write events to the log"
       path: "logEvents"
       type: "bool"
       description: "Writes each event to TouchingYouSkyrimNet.log, for finding out what NPCs were told."
       defaultValue: false
       category: "Troubleshooting"
+
+    # Touching You's own settings: every key of hcInteraction.ini that version 0.4.0 reads, as "Section_key". The bridge writes
+    # them into that file (core/IniSettings.cpp); each default is the value the mod ships with.
+    - name: "What goes into Touching You's file"
+      path: "iniMode"
+      type: "select"
+      description: "Everything below is a setting of Touching You itself, kept in hcInteraction.ini. This page can't read that file. What I change here writes only what you change, and the rest of your file stays. The whole page makes the file say what this page says, now and at each start. Changes count the next time the touch screen opens, unless their heading says otherwise."
+      defaultValue: "What I change here"
+      options:
+        - What I change here
+        - The whole page
+        - Nothing
+      category: "Touching You: its settings file"
+
+    - name: "Touch key"
+      path: "Touch_iKey"
+      type: "hotkey"
+      description: "Tap it to open the touch screen, hold it to take a hand, press it again to let go. Esc, Tab, Shift, Ctrl, N, F6, F7 and mouse buttons can't be used."
+      defaultValue: 75
+      category: "Touching You: keys and language"
+    - name: "Both hands"
+      path: "Touch_iBothKey"
+      type: "select"
+      description: "Hold this key and click to use both hands on the touch screen."
+      defaultValue: "Left Shift"
+      options:
+        - Left Shift
+        - Right Shift
+        - Left Alt
+        - Right Alt
+      category: "Touching You: keys and language"
+    - name: "Language on the screen"
+      path: "Display_sLanguage"
+      type: "select"
+      description: "The language of the mod's own texts."
+      defaultValue: "English"
+      options:
+        - English
+        - Japanese
+        - Same as the game
+      category: "Touching You: keys and language"
+
+    - name: "Longest tap"
+      path: "Touch_fTapTime"
+      type: "float"
+      description: "A press shorter than this, in seconds, opens the touch screen."
+      defaultValue: 0.4
+      min: 0.1
+      max: 2
+      category: "Touching You: touching"
+    - name: "Shortest hold"
+      path: "Touch_fHoldTime"
+      type: "float"
+      description: "Seconds the key must be held."
+      defaultValue: 0.5
+      min: 0.1
+      max: 5
+      category: "Touching You: touching"
+    - name: "Reach"
+      path: "Touch_fMaxDistance"
+      type: "float"
+      description: "How near the NPC must be, in game units; 70 is about a metre."
+      defaultValue: 250
+      min: 50
+      max: 1000
+      category: "Touching You: touching"
+    - name: "Distance that ends it"
+      path: "Touch_fCancelDistance"
+      type: "float"
+      description: "The NPC's reaction ends when you walk farther away than this."
+      defaultValue: 600
+      min: 100
+      max: 3000
+      category: "Touching You: touching"
+    - name: "Seconds facing you"
+      path: "Touch_fFaceSeconds"
+      type: "float"
+      description: "How long the NPC stays turned to you after turning."
+      defaultValue: 3
+      min: 0
+      max: 30
+      category: "Touching You: touching"
+    - name: "People only"
+      path: "Touch_bOnlyHumanoid"
+      type: "bool"
+      description: "Only people can be touched, no creatures."
+      defaultValue: true
+      category: "Touching You: touching"
+    - name: "Pause between touches"
+      path: "Touch_fCooldown"
+      type: "float"
+      description: "Seconds before the same NPC can be touched again."
+      defaultValue: 2
+      min: 0
+      max: 60
+      category: "Touching You: touching"
+    - name: "Repeated touches"
+      path: "Touch_fRepeatWindow"
+      type: "float"
+      description: "Touches closer together than this many seconds count as repeated."
+      defaultValue: 30
+      min: 0
+      max: 300
+      category: "Touching You: touching"
+    - name: "Touches until they mind"
+      path: "Touch_iRepeatLimit"
+      type: "int"
+      description: "From this many repeated touches on, the NPC reacts one step worse, and two more bring the worst. 0 turns it off."
+      defaultValue: 3
+      min: 0
+      max: 20
+      category: "Touching You: touching"
+    - name: "From a conversation"
+      path: "Touch_bFromDialogue"
+      type: "bool"
+      description: "The touch key during a conversation closes it and opens the touch screen on the one you talk to."
+      defaultValue: true
+      category: "Touching You: touching"
+
+    - name: "Friend from rank"
+      path: "Touch_iFriendRank"
+      type: "int"
+      description: "From this relationship rank on, an NPC puts up with a few touches. Below it they are a stranger."
+      defaultValue: 1
+      min: -4
+      max: 4
+      category: "Touching You: friends and strangers"
+    - name: "Fond of you from rank"
+      path: "Touch_iLoveRank"
+      type: "int"
+      description: "From this relationship rank on, an NPC welcomes touches."
+      defaultValue: 2
+      min: -4
+      max: 4
+      category: "Touching You: friends and strangers"
+    - name: "A friend's warning"
+      path: "Touch_iWarnAt"
+      type: "int"
+      description: "The touch at which a friend says that it is enough. The next one is swatted away. 0 means never."
+      defaultValue: 3
+      min: 0
+      max: 20
+      category: "Touching You: friends and strangers"
+    - name: "Seconds between complaints"
+      path: "View_fVoiceGap"
+      type: "float"
+      description: "How long an NPC waits before complaining again."
+      defaultValue: 2
+      min: 0
+      max: 30
+      category: "Touching You: friends and strangers"
+    - name: "Borrow a voice"
+      path: "View_bBorrowVoice"
+      type: "bool"
+      description: "NPCs with a voice of their own and no fitting line borrow an ordinary voice."
+      defaultValue: true
+      category: "Touching You: friends and strangers"
+    - name: "Swing of the swat"
+      path: "View_fSwatSize"
+      type: "float"
+      description: "How far an NPC swings to swat your hand away. 1 is as made, 0 is no swat."
+      defaultValue: 1
+      min: 0
+      max: 3
+      category: "Touching You: friends and strangers"
+    - name: "Cover up"
+      path: "View_bCoverUp"
+      type: "bool"
+      description: "A woman who refuses an intimate touch covers herself and draws back. Off, she swats the hand like everybody else."
+      defaultValue: true
+      category: "Touching You: friends and strangers"
+
+    - name: "Hold to take a hand"
+      path: "Grab_fHoldTime"
+      type: "float"
+      description: "Hold the touch key this many seconds in all to take the NPC's hand."
+      defaultValue: 1
+      min: 0.1
+      max: 5
+      category: "Touching You: holding hands"
+    - name: "Reach"
+      path: "Grab_fMaxDistance"
+      type: "float"
+      description: "How near the NPC must be for you to take their hand."
+      defaultValue: 150
+      min: 50
+      max: 500
+      category: "Touching You: holding hands"
+    - name: "Distance that breaks the hold"
+      path: "Grab_fBreakDistance"
+      type: "float"
+      description: "The hold breaks when the NPC is farther away than this."
+      defaultValue: 300
+      min: 100
+      max: 2000
+      category: "Touching You: holding hands"
+    - name: "Neutral NPCs hold on for"
+      path: "Grab_fNeutralSeconds"
+      type: "float"
+      description: "Seconds until an NPC of relationship rank 0 pulls free."
+      defaultValue: 4
+      min: 0
+      max: 120
+      category: "Touching You: holding hands"
+    - name: "Unfriendly NPCs hold on for"
+      path: "Grab_fLowSeconds"
+      type: "float"
+      description: "Seconds until an NPC below rank 0 pulls free."
+      defaultValue: 0.6
+      min: 0
+      max: 60
+      category: "Touching You: holding hands"
+    - name: "Your walking speed"
+      path: "Grab_fPlayerSpeed"
+      type: "float"
+      description: "Your speed while you lead someone by the hand. 1 leaves it unchanged."
+      defaultValue: 0.7
+      min: 0.1
+      max: 1.5
+      category: "Touching You: holding hands"
+    - name: "Held back"
+      path: "Grab_fPlayerDrag"
+      type: "float"
+      description: "While the NPC lags behind, you are slowed by up to this share of your speed. 0 means never."
+      defaultValue: 0.5
+      min: 0
+      max: 1
+      category: "Touching You: holding hands"
+    - name: "Pushing along"
+      path: "Grab_fPushSpeed"
+      type: "float"
+      description: "An NPC who falls far behind is pushed at most this fast, in units a second. 0 means never."
+      defaultValue: 120
+      min: 0
+      max: 500
+      category: "Touching You: holding hands"
+    - name: "Walks beside you by"
+      path: "Grab_fOffsetSide"
+      type: "float"
+      description: "How far to your side the NPC walks."
+      defaultValue: 38
+      min: 0
+      max: 150
+      category: "Touching You: holding hands"
+    - name: "Walks behind you by"
+      path: "Grab_fOffsetBehind"
+      type: "float"
+      description: "How far behind you the NPC walks."
+      defaultValue: 48
+      min: -100
+      max: 200
+      category: "Touching You: holding hands"
+    - name: "Stands beside you by"
+      path: "Grab_fStandSide"
+      type: "float"
+      description: "How far to your side the NPC stands when you stop."
+      defaultValue: 42
+      min: 0
+      max: 150
+      category: "Touching You: holding hands"
+
+    - name: "Bend the arms"
+      path: "Grab_bArms"
+      type: "bool"
+      description: "Bends both arms so that the hands meet."
+      defaultValue: true
+      category: "Touching You: arms and fingers while holding hands"
+    - name: "Seconds to reach out"
+      path: "Grab_fArmBlendSeconds"
+      type: "float"
+      description: "How long the arms take to reach out and to go back."
+      defaultValue: 0.25
+      min: 0
+      max: 2
+      category: "Touching You: arms and fingers while holding hands"
+    - name: "Close the fingers"
+      path: "Grab_bGrip"
+      type: "bool"
+      description: "Turns the palms to each other and closes the fingers around the other hand."
+      defaultValue: true
+      category: "Touching You: arms and fingers while holding hands"
+    - name: "Space between the hands"
+      path: "Grab_fPalmDistance"
+      type: "float"
+      description: "Raise it when the hands sink into each other."
+      defaultValue: 3
+      min: -5
+      max: 15
+      category: "Touching You: arms and fingers while holding hands"
+    - name: "Bend at the knuckle"
+      path: "Grab_fFingerCurl1"
+      type: "float"
+      description: "In degrees."
+      defaultValue: 28
+      min: 0
+      max: 90
+      category: "Touching You: arms and fingers while holding hands"
+    - name: "Bend at the middle joint"
+      path: "Grab_fFingerCurl2"
+      type: "float"
+      description: "In degrees."
+      defaultValue: 50
+      min: 0
+      max: 110
+      category: "Touching You: arms and fingers while holding hands"
+    - name: "Bend at the last joint"
+      path: "Grab_fFingerCurl3"
+      type: "float"
+      description: "In degrees."
+      defaultValue: 32
+      min: 0
+      max: 90
+      category: "Touching You: arms and fingers while holding hands"
+    - name: "Hand held forward by"
+      path: "Grab_fHandForward"
+      type: "float"
+      description: "How far in front of their own shoulder the NPC holds the hand when they stand beside you."
+      defaultValue: 14
+      min: -20
+      max: 50
+      category: "Touching You: arms and fingers while holding hands"
+
+    - name: "Captions"
+      path: "View_bReactionSubtitles"
+      type: "bool"
+      description: "Shows what the NPC says at the bottom of the touch screen."
+      defaultValue: true
+      category: "Touching You: touch screen"
+    - name: "Camera distance"
+      path: "View_fDistance"
+      type: "float"
+      description: "How far the camera is from the NPC when the screen opens."
+      defaultValue: 75
+      min: 40
+      max: 140
+      category: "Touching You: touch screen"
+    - name: "Lively stance"
+      path: "View_bLivelyStance"
+      type: "bool"
+      description: "The NPC stands in a pose that keeps moving. Off, they keep the pose they were in."
+      defaultValue: true
+      category: "Touching You: touch screen"
+    - name: "Speed of the hand"
+      path: "View_fCursorSpeed"
+      type: "float"
+      description: "1 is as made."
+      defaultValue: 1
+      min: 0.1
+      max: 5
+      category: "Touching You: touch screen"
+    - name: "Size of the hand"
+      path: "View_fCursorSize"
+      type: "float"
+      description: "1 is as made."
+      defaultValue: 1
+      min: 0.2
+      max: 3
+      category: "Touching You: touch screen"
+    - name: "Hand model"
+      path: "Hand_iModel"
+      type: "select"
+      description: "Whose hand you see."
+      defaultValue: "Same as you"
+      options:
+        - Same as you
+        - Male
+        - Female
+      category: "Touching You: touch screen"
+    - name: "Give way"
+      path: "View_fGiveWay"
+      type: "float"
+      description: "How far a touched part gives way. 0 means not at all."
+      defaultValue: 1
+      min: 0
+      max: 3
+      category: "Touching You: touch screen"
+    - name: "Tickling speed"
+      path: "View_fTickleSpeed"
+      type: "float"
+      description: "A hand that moves to and fro faster than this tickles. Slower, it strokes."
+      defaultValue: 900
+      min: 100
+      max: 5000
+      category: "Touching You: touch screen"
+    - name: "Top of the hair"
+      path: "Hand_fCrownRadius"
+      type: "float"
+      description: "From the middle of the head to the top of the hair."
+      defaultValue: 4
+      min: 0
+      max: 20
+      category: "Touching You: touch screen"
+    - name: "Hover above the hair"
+      path: "Hand_fHover"
+      type: "float"
+      description: "How far above the hair the hand stays while the button is up."
+      defaultValue: 2
+      min: 0
+      max: 20
+      category: "Touching You: touch screen"
+
+    - name: "Face the camera"
+      path: "View_bFaceCamera"
+      type: "bool"
+      description: "The NPC's face follows the camera while the touch screen is open."
+      defaultValue: true
+      category: "Touching You: the NPC's face and eyes"
+    - name: "Farthest turn"
+      path: "View_fFaceMostTurn"
+      type: "float"
+      description: "How far the face turns from the chest to follow the camera, in degrees."
+      defaultValue: 65
+      min: 0
+      max: 80
+      category: "Touching You: the NPC's face and eyes"
+    - name: "Slowness"
+      path: "View_fFaceLag"
+      type: "float"
+      description: "How slowly the face follows the camera, in seconds."
+      defaultValue: 0.22
+      min: 0
+      max: 2
+      category: "Touching You: the NPC's face and eyes"
+    - name: "Look into the camera"
+      path: "View_bEyesCamera"
+      type: "bool"
+      description: "The eyes look into the camera too."
+      defaultValue: true
+      category: "Touching You: the NPC's face and eyes"
+    - name: "Eyes up"
+      path: "View_fEyesUp"
+      type: "float"
+      description: "In degrees. Raise it if the eyes look below the camera, lower it if they look above."
+      defaultValue: 3
+      min: -30
+      max: 30
+      category: "Touching You: the NPC's face and eyes"
+
+    - name: "Head leans by"
+      path: "HeadPat_fLeanDegrees"
+      type: "float"
+      description: "How far the head leans after the hand, in degrees. Below 0 it leans the other way."
+      defaultValue: 18
+      min: -60
+      max: 60
+      category: "Touching You: head pat, tickling and cheek"
+    - name: "Share of the neck"
+      path: "HeadPat_fNeckShare"
+      type: "float"
+      description: "How much of the lean the neck takes. The head takes the rest."
+      defaultValue: 0.3
+      min: 0
+      max: 1
+      category: "Touching You: head pat, tickling and cheek"
+    - name: "Smile lasts"
+      path: "HeadPat_fFaceHold"
+      type: "float"
+      description: "Seconds the smile stays after the hand has left."
+      defaultValue: 0.8
+      min: 0
+      max: 10
+      category: "Touching You: head pat, tickling and cheek"
+    - name: "Wriggle by"
+      path: "Tickle_fSquirmDegrees"
+      type: "float"
+      description: "How far the body wriggles while the belly is tickled, in degrees."
+      defaultValue: 16
+      min: 0
+      max: 60
+      category: "Touching You: head pat, tickling and cheek"
+    - name: "Hand speed for the full wriggle"
+      path: "Tickle_fSquirmSpeed"
+      type: "float"
+      description: "A slower hand makes them wriggle less."
+      defaultValue: 450
+      min: 50
+      max: 3000
+      category: "Touching You: head pat, tickling and cheek"
+    - name: "Hold a cheek to pinch it"
+      path: "View_fCheekGrip"
+      type: "float"
+      description: "Seconds held on a cheek before the fingers close on it."
+      defaultValue: 0.3
+      min: 0
+      max: 5
+      category: "Touching You: head pat, tickling and cheek"
+    - name: "Face follows a pulled cheek by"
+      path: "View_fPullDegrees"
+      type: "float"
+      description: "In degrees."
+      defaultValue: 18
+      min: 0
+      max: 60
+      category: "Touching You: head pat, tickling and cheek"
+    - name: "Skin that comes along"
+      path: "Cheek_fStretchRadius"
+      type: "float"
+      description: "How far round the fingers the skin of a pinched cheek goes along. 0 means no stretching."
+      defaultValue: 3.5
+      min: 0
+      max: 10
+      category: "Touching You: head pat, tickling and cheek"
+    - name: "Longest stretch"
+      path: "Cheek_fStretchMax"
+      type: "float"
+      description: "The farthest the skin of a pinched cheek stretches, in game units."
+      defaultValue: 2.5
+      min: 0
+      max: 10
+      category: "Touching You: head pat, tickling and cheek"
+    - name: "Stretch for each pixel"
+      path: "Cheek_fStretchPerPixel"
+      type: "float"
+      description: "How far the skin stretches for each pixel the mouse is dragged."
+      defaultValue: 0.02
+      min: 0
+      max: 0.5
+      category: "Touching You: head pat, tickling and cheek"
+    - name: "Pulled out at once"
+      path: "Cheek_fStretchOut"
+      type: "float"
+      description: "How far a pinched cheek is pulled out before you drag."
+      defaultValue: 0.8
+      min: 0
+      max: 5
+      category: "Touching You: head pat, tickling and cheek"
+    - name: "More places to pinch"
+      path: "Cheek_sFaceSpots"
+      type: "string"
+      description: "name,x,y,z,reach,radius,max,perPixel,out and a ; between two places. The mod's log gives x y z after 'pressed at head'. Empty means none."
+      defaultValue: ""
+      category: "Touching You: head pat, tickling and cheek"
+
+    - name: "Follows the hand by"
+      path: "BreastKnead_fLeanDegrees"
+      type: "float"
+      description: "In degrees."
+      defaultValue: 8
+      min: 0
+      max: 45
+      category: "Touching You: chest"
+    - name: "Starts after"
+      path: "BreastKnead_fActivateTime"
+      type: "float"
+      description: "Seconds of movement before it starts."
+      defaultValue: 0.25
+      min: 0
+      max: 3
+      category: "Touching You: chest"
+    - name: "Starts after moving"
+      path: "BreastKnead_fActivateWay"
+      type: "float"
+      description: "Pixels of movement before it starts."
+      defaultValue: 30
+      min: 0
+      max: 300
+      category: "Touching You: chest"
+
+    - name: "Fingers up"
+      path: "View_fCheekHandUp"
+      type: "float"
+      description: "How much the fingers point up along the face."
+      defaultValue: 1
+      min: -5
+      max: 5
+      category: "Touching You: where the hand lies on the cheek"
+    - name: "Fingers in"
+      path: "View_fCheekHandIn"
+      type: "float"
+      description: "How much the fingers point in from the side of the face."
+      defaultValue: 1.2
+      min: -5
+      max: 5
+      category: "Touching You: where the hand lies on the cheek"
+    - name: "Back of the hand"
+      path: "View_fCheekHandTurn"
+      type: "float"
+      description: "How far the back of the hand turns to the camera. 0 is straight out from the face."
+      defaultValue: -0.4
+      min: -5
+      max: 5
+      category: "Touching You: where the hand lies on the cheek"
+    - name: "Fingers away"
+      path: "View_fCheekHandFront"
+      type: "float"
+      description: "How far the fingers point away from the camera, so that the wrist comes from the front. 0 is from the side."
+      defaultValue: 0.6
+      min: -5
+      max: 5
+      category: "Touching You: where the hand lies on the cheek"
+    - name: "Cheek: turn"
+      path: "View_fCheekHandRoll"
+      type: "float"
+      description: "Turned on the screen, in degrees (the wheel sets it in the game)."
+      defaultValue: 35
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the cheek"
+    - name: "Cheek: twist"
+      path: "View_fCheekHandTwist"
+      type: "float"
+      description: "Twisted about the fingers, in degrees (Shift and the wheel)."
+      defaultValue: 45
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the cheek"
+    - name: "Cheek: bend"
+      path: "View_fCheekHandPitch"
+      type: "float"
+      description: "Bent at the wrist, in degrees (Ctrl and the wheel)."
+      defaultValue: 0
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the cheek"
+    - name: "Cheek: sideways"
+      path: "View_fCheekHandOut"
+      type: "float"
+      description: "Outward from the middle, mirrored for the other side."
+      defaultValue: 1.5
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the cheek"
+    - name: "Cheek: height"
+      path: "View_fCheekHandOffsetUp"
+      type: "float"
+      description: "Up on the screen, apart from where the fingers point."
+      defaultValue: -0.25
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the cheek"
+    - name: "Cheek: depth"
+      path: "View_fCheekHandDepth"
+      type: "float"
+      description: "Towards or away from the body."
+      defaultValue: 2
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the cheek"
+
+    - name: "Chest: turn"
+      path: "View_fChestHandRoll"
+      type: "float"
+      description: "Turned on the screen, in degrees (the wheel sets it in the game)."
+      defaultValue: -40
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Chest: twist"
+      path: "View_fChestHandTwist"
+      type: "float"
+      description: "Twisted about the fingers, in degrees (Shift and the wheel)."
+      defaultValue: 55
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Chest: bend"
+      path: "View_fChestHandPitch"
+      type: "float"
+      description: "Bent at the wrist, in degrees (Ctrl and the wheel)."
+      defaultValue: 5
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Chest: sideways"
+      path: "View_fChestHandOut"
+      type: "float"
+      description: "Outward from the middle, mirrored for the other side."
+      defaultValue: 2.5
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the body"
+    - name: "Chest: height"
+      path: "View_fChestHandUp"
+      type: "float"
+      description: "Up on the screen."
+      defaultValue: -3.5
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the body"
+    - name: "Chest: depth"
+      path: "View_fChestHandDepth"
+      type: "float"
+      description: "Towards or away from the body."
+      defaultValue: -2.25
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the body"
+    - name: "Chest: fit by itself"
+      path: "View_bChestAutoFit"
+      type: "bool"
+      description: "Fits the depth to the chest when you press."
+      defaultValue: true
+      category: "Touching You: where the hand lies on the body"
+    - name: "Chest: measured depth"
+      path: "View_fChestMeshReference"
+      type: "float"
+      description: "The mod measures it itself. -100 makes it measure again."
+      defaultValue: 6.397942
+      min: -100
+      max: 100
+      category: "Touching You: where the hand lies on the body"
+    - name: "Chest: measured size"
+      path: "View_fChestBoundReference"
+      type: "float"
+      description: "The mod measures it itself. -100 makes it measure again."
+      defaultValue: 12.614706
+      min: -100
+      max: 100
+      category: "Touching You: where the hand lies on the body"
+    - name: "Fingertips on the chest: turn"
+      path: "View_fNippleHandRoll"
+      type: "float"
+      description: "Turned on the screen, in degrees (the wheel sets it in the game)."
+      defaultValue: 135
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Fingertips on the chest: twist"
+      path: "View_fNippleHandTwist"
+      type: "float"
+      description: "Twisted about the fingers, in degrees (Shift and the wheel)."
+      defaultValue: 40
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Fingertips on the chest: bend"
+      path: "View_fNippleHandPitch"
+      type: "float"
+      description: "Bent at the wrist, in degrees (Ctrl and the wheel)."
+      defaultValue: -75
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Fingertips on the chest: sideways"
+      path: "View_fNippleHandOut"
+      type: "float"
+      description: "Outward from the middle, mirrored for the other side."
+      defaultValue: 1.5
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the body"
+    - name: "Fingertips on the chest: height"
+      path: "View_fNippleHandUp"
+      type: "float"
+      description: "Up on the screen."
+      defaultValue: -0.5
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the body"
+    - name: "Fingertips on the chest: depth"
+      path: "View_fNippleHandDepth"
+      type: "float"
+      description: "Towards or away from the body."
+      defaultValue: 1.25
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the body"
+    - name: "Fingertips on the chest: tilt"
+      path: "View_fNippleHandAxisX"
+      type: "float"
+      description: "One more tilt, in degrees (X and the wheel)."
+      defaultValue: 15
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Fingertips on the chest: turn round the upright"
+      path: "View_fNippleHandAxisY"
+      type: "float"
+      description: "One more turn, in degrees (Y and the wheel)."
+      defaultValue: 25
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Backside: turn"
+      path: "View_fButtHandRoll"
+      type: "float"
+      description: "Turned on the screen, in degrees (the wheel sets it in the game)."
+      defaultValue: -35
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Backside: twist"
+      path: "View_fButtHandTwist"
+      type: "float"
+      description: "Twisted about the fingers, in degrees (Shift and the wheel)."
+      defaultValue: 25
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Backside: bend"
+      path: "View_fButtHandPitch"
+      type: "float"
+      description: "Bent at the wrist, in degrees (Ctrl and the wheel)."
+      defaultValue: 0
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Backside: sideways"
+      path: "View_fButtHandOut"
+      type: "float"
+      description: "Outward from the middle, mirrored for the other side."
+      defaultValue: 4
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the body"
+    - name: "Backside: height"
+      path: "View_fButtHandUp"
+      type: "float"
+      description: "Up on the screen."
+      defaultValue: -2.5
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the body"
+    - name: "Backside: depth"
+      path: "View_fButtHandDepth"
+      type: "float"
+      description: "Towards or away from the body."
+      defaultValue: -1.75
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the body"
+    - name: "Backside: fit by itself"
+      path: "View_bButtAutoFit"
+      type: "bool"
+      description: "Fits the hand to the body when you press."
+      defaultValue: true
+      category: "Touching You: where the hand lies on the body"
+    - name: "Lap: turn"
+      path: "View_fGroinHandRoll"
+      type: "float"
+      description: "Turned on the screen, in degrees (the wheel sets it in the game)."
+      defaultValue: -170
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Lap: twist"
+      path: "View_fGroinHandTwist"
+      type: "float"
+      description: "Twisted about the fingers, in degrees (Shift and the wheel)."
+      defaultValue: 5
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Lap: bend"
+      path: "View_fGroinHandContourPitch"
+      type: "float"
+      description: "Bent at the wrist, beside the bend that follows the body, in degrees."
+      defaultValue: 0
+      min: -180
+      max: 180
+      category: "Touching You: where the hand lies on the body"
+    - name: "Lap: sideways"
+      path: "View_fGroinHandOut"
+      type: "float"
+      description: "Outward from the middle, mirrored for the other side."
+      defaultValue: 0
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the body"
+    - name: "Lap: height"
+      path: "View_fGroinHandUp"
+      type: "float"
+      description: "Up on the screen."
+      defaultValue: -4
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the body"
+    - name: "Lap: fingertip depth"
+      path: "View_fGroinHandPadDepth"
+      type: "float"
+      description: "Depth from the fingertips. 0 touches the skin."
+      defaultValue: 0
+      min: -20
+      max: 20
+      category: "Touching You: where the hand lies on the body"
+
+    - name: "Camera distance"
+      path: "View_fKissDistance"
+      type: "float"
+      description: "The wheel sets it in the game."
+      defaultValue: 79
+      min: 24
+      max: 85
+      category: "Touching You: kissing"
+    - name: "Camera height"
+      path: "View_fKissHeight"
+      type: "float"
+      description: "Ctrl and the wheel set it in the game."
+      defaultValue: 3.7
+      min: -8
+      max: 8
+      category: "Touching You: kissing"
+    - name: "Chin"
+      path: "View_fKissAngleX"
+      type: "float"
+      description: "In degrees (X and the wheel)."
+      defaultValue: 5
+      min: -45
+      max: 45
+      category: "Touching You: kissing"
+    - name: "Tilt of the head"
+      path: "View_fKissAngleY"
+      type: "float"
+      description: "In degrees (Y and the wheel)."
+      defaultValue: 10
+      min: -45
+      max: 45
+      category: "Touching You: kissing"
+
+    - name: "Gain: mouth"
+      path: "ContactGauge_Mouth"
+      type: "float"
+      description: "How fast a touch here fills the gauge."
+      defaultValue: 0.5
+      min: 0
+      max: 20
+      category: "Touching You: the gauge"
+    - name: "Gain: chest"
+      path: "ContactGauge_Chest"
+      type: "float"
+      description: "How fast a touch here fills the gauge."
+      defaultValue: 1
+      min: 0
+      max: 20
+      category: "Touching You: the gauge"
+    - name: "Gain: fingertips on the chest"
+      path: "ContactGauge_Nipple"
+      type: "float"
+      description: "How fast a touch here fills the gauge."
+      defaultValue: 1.5
+      min: 0
+      max: 20
+      category: "Touching You: the gauge"
+    - name: "Gain: backside"
+      path: "ContactGauge_Rear"
+      type: "float"
+      description: "How fast a touch here fills the gauge."
+      defaultValue: 0.8
+      min: 0
+      max: 20
+      category: "Touching You: the gauge"
+    - name: "Gain: lap"
+      path: "ContactGauge_Front"
+      type: "float"
+      description: "How fast a touch here fills the gauge."
+      defaultValue: 2
+      min: 0
+      max: 20
+      category: "Touching You: the gauge"
+    - name: "Gain while moving"
+      path: "ContactGauge_DragMultiplier"
+      type: "float"
+      description: "A moving hand fills the gauge up to this many times as fast."
+      defaultValue: 2
+      min: 1
+      max: 5
+      category: "Touching You: the gauge"
+    - name: "Speed for the full gain"
+      path: "ContactGauge_DragSpeed"
+      type: "float"
+      description: "The hand speed that brings the full gain while moving."
+      defaultValue: 400
+      min: 10
+      max: 3000
+      category: "Touching You: the gauge"
+    - name: "Mark for cautious NPCs"
+      path: "ContactGauge_Cautious"
+      type: "float"
+      description: "How full the gauge must be before a cautious NPC makes the next move."
+      defaultValue: 95
+      min: 1
+      max: 95
+      category: "Touching You: the gauge"
+    - name: "Mark for ordinary NPCs"
+      path: "ContactGauge_Normal"
+      type: "float"
+      description: "The same for an ordinary NPC."
+      defaultValue: 85
+      min: 1
+      max: 95
+      category: "Touching You: the gauge"
+    - name: "Mark for forward NPCs"
+      path: "ContactGauge_Active"
+      type: "float"
+      description: "The same for a forward NPC."
+      defaultValue: 75
+      min: 1
+      max: 95
+      category: "Touching You: the gauge"
+    - name: "Mark for uninhibited NPCs"
+      path: "ContactGauge_Bold"
+      type: "float"
+      description: "The same for an uninhibited NPC."
+      defaultValue: 65
+      min: 1
+      max: 95
+      category: "Touching You: the gauge"
+    - name: "Pause before it falls"
+      path: "ContactGauge_GraceSeconds"
+      type: "float"
+      description: "Seconds without a touch before the gauge starts to fall."
+      defaultValue: 5
+      min: 0
+      max: 60
+      category: "Touching You: the gauge"
+    - name: "Falls by"
+      path: "ContactGauge_IdleLoss"
+      type: "float"
+      description: "How much it falls each second after that."
+      defaultValue: 0.5
+      min: 0
+      max: 10
+      category: "Touching You: the gauge"
+    - name: "Falls by, each game hour"
+      path: "ContactGauge_LossPerGameHour"
+      type: "float"
+      description: "How much it falls each game hour while the touch screen is closed."
+      defaultValue: 10
+      min: 0
+      max: 100
+      category: "Touching You: the gauge"
+    - name: "Falls back to"
+      path: "ContactGauge_ResetValue"
+      type: "float"
+      description: "Where the gauge stands after the NPC has made a move."
+      defaultValue: 50
+      min: 0
+      max: 90
+      category: "Touching You: the gauge"
+    - name: "Mark for going further"
+      path: "ContactGauge_TransitionAt"
+      type: "float"
+      description: "How full the gauge must be to go on to a scene."
+      defaultValue: 70
+      min: 1
+      max: 95
+      category: "Touching You: the gauge"
+    - name: "Most handed over"
+      path: "ContactGauge_TransferCap"
+      type: "float"
+      description: "The most of the gauge that goes along to the scene."
+      defaultValue: 90
+      min: 1
+      max: 95
+      category: "Touching You: the gauge"
+    - name: "Pause between moves"
+      path: "ContactGauge_CooldownSeconds"
+      type: "float"
+      description: "Seconds before the NPC can make another move."
+      defaultValue: 3
+      min: 1
+      max: 300
+      category: "Touching You: the gauge"
+    - name: "Use OSL Aroused"
+      path: "ContactGauge_ReadOSL"
+      type: "bool"
+      description: "Takes OSL Aroused into account when it is installed."
+      defaultValue: true
+      category: "Touching You: the gauge"
+    - name: "OStim's look"
+      path: "ContactGauge_OStimSkin"
+      type: "bool"
+      description: "Shows the gauge in the look of OStim's when it is installed."
+      defaultValue: true
+      category: "Touching You: the gauge"
+
+    - name: "Touch sounds"
+      path: "TouchSounds_bEnabled"
+      type: "bool"
+      description: "Off, there are no touch sounds at all."
+      defaultValue: true
+      category: "Touching You: sounds"
+    - name: "Pinch"
+      path: "TouchSounds_sPinch"
+      type: "string"
+      description: "Plugin.esp|FormID|volume from 0 to 1. Empty is silent."
+      defaultValue: ""
+      category: "Touching You: sounds"
+    - name: "Let go"
+      path: "TouchSounds_sLetGo"
+      type: "string"
+      description: "Plugin.esp|FormID|volume from 0 to 1. Empty is silent."
+      defaultValue: ""
+      category: "Touching You: sounds"
+    - name: "Tickle"
+      path: "TouchSounds_sTickle"
+      type: "string"
+      description: "Plugin.esp|FormID|volume from 0 to 1. Empty is silent."
+      defaultValue: ""
+      category: "Touching You: sounds"
+    - name: "Kiss"
+      path: "TouchSounds_sKiss"
+      type: "string"
+      description: "Plugin.esp|FormID|volume from 0 to 1. Empty is silent."
+      defaultValue: "TouchingYou.esp|804|0.80"
+      category: "Touching You: sounds"
+    - name: "Backside"
+      path: "TouchSounds_sRear"
+      type: "string"
+      description: "Plugin.esp|FormID|volume from 0 to 1. Empty is silent."
+      defaultValue: ""
+      category: "Touching You: sounds"
+    - name: "Stroke"
+      path: "TouchSounds_sStroke"
+      type: "string"
+      description: "Plugin.esp|FormID|volume from 0 to 1. Empty is silent."
+      defaultValue: ""
+      category: "Touching You: sounds"
+    - name: "Swat"
+      path: "TouchSounds_sSwat"
+      type: "string"
+      description: "Plugin.esp|FormID|volume from 0 to 1. Empty is silent."
+      defaultValue: "TouchingYou.esp|80B|0.72"
+      category: "Touching You: sounds"
+    - name: "Cover up"
+      path: "TouchSounds_sCover"
+      type: "string"
+      description: "Plugin.esp|FormID|volume from 0 to 1. Empty is silent."
+      defaultValue: "TouchingYou.esp|80C|0.54"
+      category: "Touching You: sounds"
+    - name: "Swat (older setting)"
+      path: "View_sSwatSound"
+      type: "string"
+      description: "Plugin.esp|FormID of a sound descriptor. Empty is silent."
+      defaultValue: "Skyrim.esm|0C190D"
+      category: "Touching You: sounds"
+    - name: "Head pat"
+      path: "HeadPat_sPatSound"
+      type: "string"
+      description: "Plugin.esp|FormID of a sound descriptor, with |0.5 behind it for half the volume. Empty is silent."
+      defaultValue: "TouchingYou.esp|800"
+      category: "Touching You: sounds"
+    - name: "Seconds between two head pat sounds"
+      path: "HeadPat_fPatSoundGap"
+      type: "float"
+      description: "The next one comes as the hand turns back."
+      defaultValue: 0.6
+      min: 0
+      max: 10
+      category: "Touching You: sounds"
+    - name: "Cheek pinched"
+      path: "Cheek_sPullSound"
+      type: "string"
+      description: "Plugin.esp|FormID of a sound descriptor. Empty is silent."
+      defaultValue: "TouchingYou.esp|801"
+      category: "Touching You: sounds"
+    - name: "Cheek let go"
+      path: "Cheek_sReleaseSound"
+      type: "string"
+      description: "Plugin.esp|FormID of a sound descriptor. Empty is silent."
+      defaultValue: "TouchingYou.esp|802"
+      category: "Touching You: sounds"
+    - name: "Chest"
+      path: "BreastKnead_sKneadSound"
+      type: "string"
+      description: "Plugin.esp|FormID of a sound descriptor. Empty is silent."
+      defaultValue: ""
+      category: "Touching You: sounds"
+    - name: "Seconds between two chest sounds"
+      path: "BreastKnead_fKneadSoundGap"
+      type: "float"
+      description: "The least time from one to the next."
+      defaultValue: 0.5
+      min: 0
+      max: 10
+      category: "Touching You: sounds"
+
+    - name: "Gauge: across"
+      path: "HudLayout_GaugeX"
+      type: "int"
+      description: "Dragging it in the game sets it too."
+      defaultValue: 187
+      min: 0
+      max: 1280
+      category: "Touching You: places on the screen"
+    - name: "Gauge: down"
+      path: "HudLayout_GaugeY"
+      type: "int"
+      description: "Dragging it in the game sets it too."
+      defaultValue: 591
+      min: 0
+      max: 720
+      category: "Touching You: places on the screen"
+    - name: "Button: across"
+      path: "HudLayout_ButtonX"
+      type: "int"
+      description: "Dragging it in the game sets it too."
+      defaultValue: 188
+      min: 0
+      max: 1280
+      category: "Touching You: places on the screen"
+    - name: "Button: down"
+      path: "HudLayout_ButtonY"
+      type: "int"
+      description: "Dragging it in the game sets it too."
+      defaultValue: 505
+      min: 0
+      max: 720
+      category: "Touching You: places on the screen"
+    - name: "Clothes list: across"
+      path: "Wardrobe_X"
+      type: "int"
+      description: "Dragging it in the game sets it too."
+      defaultValue: 110
+      min: 0
+      max: 1280
+      category: "Touching You: places on the screen"
+    - name: "Clothes list: down"
+      path: "Wardrobe_Y"
+      type: "int"
+      description: "Dragging it in the game sets it too."
+      defaultValue: 129
+      min: 0
+      max: 720
+      category: "Touching You: places on the screen"
+
+    - name: "Harmless to peaceful NPCs"
+      path: "Touch_bThrowIsHarmless"
+      type: "bool"
+      description: "A thrown object neither hurts nor angers peaceful NPCs. They only react."
+      defaultValue: true
+      category: "Touching You: throwing"
+    - name: "Slowest throw that counts"
+      path: "Touch_fThrowMinSpeed"
+      type: "float"
+      description: "A thrown object slower than this, in metres a second, causes no reaction."
+      defaultValue: 2
+      min: 0
+      max: 30
+      category: "Touching You: throwing"
+
+    - name: "Strength of a throw"
+      path: "Throw_fPlayerGrabThrowImpulseBase"
+      type: "float"
+      description: "The least force of a throw."
+      defaultValue: 250
+      min: 0
+      max: 5000
+      category: "Touching You: throwing (after a restart of the game)"
+    - name: "Strongest throw"
+      path: "Throw_fPlayerGrabThrowImpulseMax"
+      type: "float"
+      description: "The most force of a throw."
+      defaultValue: 1000
+      min: 0
+      max: 10000
+      category: "Touching You: throwing (after a restart of the game)"
+    - name: "Strength for holding longer"
+      path: "Throw_fPlayerGrabThrowStrengthMult"
+      type: "float"
+      description: "How much force each second of holding adds."
+      defaultValue: 500
+      min: 0
+      max: 5000
+      category: "Touching You: throwing (after a restart of the game)"
+    - name: "Damage"
+      path: "Throw_fPlayerGrabThrowDamageMult"
+      type: "float"
+      description: "Multiplies the damage of a thrown object."
+      defaultValue: 5
+      min: 0
+      max: 100
+      category: "Touching You: throwing (after a restart of the game)"
+    - name: "NPCs hear it"
+      path: "Events_bDetectionEvent"
+      type: "bool"
+      description: "A thrown object that lands makes a noise NPCs can notice."
+      defaultValue: true
+      category: "Touching You: throwing (after a restart of the game)"
+    - name: "Hit counts for the target"
+      path: "Events_bHitEventTarget"
+      type: "bool"
+      description: "The game is told that the target was hit."
+      defaultValue: true
+      category: "Touching You: throwing (after a restart of the game)"
+    - name: "Hit counts for the object"
+      path: "Events_bHitEventThrownObject"
+      type: "bool"
+      description: "The game is told that the thrown object was hit."
+      defaultValue: true
+      category: "Touching You: throwing (after a restart of the game)"
+    - name: "Things can break"
+      path: "Destruction_bEnable"
+      type: "bool"
+      description: "Thrown objects and what they hit can break where the game allows it."
+      defaultValue: true
+      category: "Touching You: throwing (after a restart of the game)"
+    - name: "Damage to the thrown object"
+      path: "Destruction_fDestructibleSelfDamage"
+      type: "float"
+      description: "How much a throw damages the object itself."
+      defaultValue: 1
+      min: 0
+      max: 100
+      category: "Touching You: throwing (after a restart of the game)"
+    - name: "Damage to what it hits"
+      path: "Destruction_fDestructibleTargetDamage"
+      type: "float"
+      description: "How much a throw damages a breakable target."
+      defaultValue: 1
+      min: 0
+      max: 100
+      category: "Touching You: throwing (after a restart of the game)"
+    - name: "Slowest throw that breaks"
+      path: "Destruction_fDestructibleMinSpeed"
+      type: "float"
+      description: "In metres a second."
+      defaultValue: 8
+      min: 0
+      max: 100
+      category: "Touching You: throwing (after a restart of the game)"
+
+    - name: "Farthest hold"
+      path: "GameSettings_fZKeyMaxContactDistance"
+      type: "float"
+      description: "How far an object you carry may be from where you hold it."
+      defaultValue: 30
+      min: 0
+      max: 500
+      category: "Touching You: carrying things (after a restart of the game)"
+    - name: "Force"
+      path: "GameSettings_fZKeyMaxForce"
+      type: "float"
+      description: "The most force for carrying an object."
+      defaultValue: 175
+      min: 0
+      max: 2000
+      category: "Touching You: carrying things (after a restart of the game)"
+    - name: "Weight for the full force"
+      path: "GameSettings_fZKeyMaxForceWeightHigh"
+      type: "float"
+      description: "From this weight on, the full force is used."
+      defaultValue: 150
+      min: 0
+      max: 2000
+      category: "Touching You: carrying things (after a restart of the game)"
+    - name: "Weight for the least force"
+      path: "GameSettings_fZKeyMaxForceWeightLow"
+      type: "float"
+      description: "Up to this weight, the least force is used."
+      defaultValue: 0
+      min: 0
+      max: 2000
+      category: "Touching You: carrying things (after a restart of the game)"
+    - name: "Steadiness of the object"
+      path: "GameSettings_fZKeyObjectDamping"
+      type: "float"
+      description: "Higher settles it sooner."
+      defaultValue: 0.75
+      min: 0
+      max: 5
+      category: "Touching You: carrying things (after a restart of the game)"
+    - name: "Steadiness of the hold"
+      path: "GameSettings_fZKeySpringDamping"
+      type: "float"
+      description: "Higher makes it swing less."
+      defaultValue: 0.5
+      min: 0
+      max: 5
+      category: "Touching You: carrying things (after a restart of the game)"
+    - name: "Springiness of the hold"
+      path: "GameSettings_fZKeySpringElasticity"
+      type: "float"
+      description: "Higher makes it follow faster."
+      defaultValue: 0.2
+      min: 0
+      max: 5
+      category: "Touching You: carrying things (after a restart of the game)"
+    - name: "Heavy from"
+      path: "GameSettings_fZKeyHeavyWeight"
+      type: "float"
+      description: "The weight from which an object counts as heavy."
+      defaultValue: 100
+      min: 0
+      max: 2000
+      category: "Touching You: carrying things (after a restart of the game)"
+    - name: "Heaviest complex object"
+      path: "GameSettings_fZKeyComplexHelperWeightMax"
+      type: "float"
+      description: "The heaviest object of several parts that can be carried."
+      defaultValue: 100
+      min: 0
+      max: 2000
+      category: "Touching You: carrying things (after a restart of the game)"

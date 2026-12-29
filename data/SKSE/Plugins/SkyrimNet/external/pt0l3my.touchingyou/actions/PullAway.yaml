@@ -1,0 +1,16 @@
+version: 2
+name: PullAway
+label: pull away
+summary: "Pull away from the touch you are being given, or take your hand back, right now."
+description: >
+  End the touch that is going on: step out of reach, or take your hand out of the other's. Use it only while you are being
+  touched or your hand is being held, and only when you want it to stop. Do NOT use it when you merely tease or protest and
+  mean to let it go on.
+category: intimacy
+risk: normal
+group: touching_you
+exclusive: true
+nativeHandler: TouchingYou.PullAway
+enabled: true
+defaultPriority: 5
+availableForVirtualNpc: false

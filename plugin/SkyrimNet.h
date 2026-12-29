@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -32,6 +33,10 @@ std::uint32_t FormId(std::uint64_t uuid) noexcept;
 std::string Setting(const char* plugin, const char* key, const char* fallback);
 bool Switch(const char* plugin, const char* key, bool fallback);
 int Number(const char* plugin, const char* key, int fallback, int lowest, int highest);
+// The same, but nothing when the page has no such value, as before SkyrimNet has read it.
+std::optional<std::string> Stored(const char* plugin, const char* key);
+// Everything the page says, as JSON: compared, never parsed. "" when SkyrimNet can't say.
+std::string Page(const char* plugin);
 
 // The callbacks run on SkyrimNet's workers: no game calls in them.
 bool Decorator(const char* name, const char* description, std::function<std::string(std::uint64_t)> callback);

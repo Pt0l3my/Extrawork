@@ -35,6 +35,19 @@ std::optional<Who> TakeWho(std::string_view& s) {
     return std::nullopt;
 }
 
+// "[12:34:56.789] [ 1234] [I] [View] START ...": the time, the thread and the level come first.
+bool TakeHead(std::string_view& line) noexcept {
+    line = line.substr(0, line.find_last_not_of("\r\n") + 1);
+    for (int i = 0; i < 3; ++i) {
+        if (!line.starts_with('[')) return false;
+        const auto close = line.find(']');
+        if (close == std::string_view::npos || close + 2 > line.size()) return false;
+        line.remove_prefix(close + 1);
+        if (!Take(line, " ")) return false;
+    }
+    return true;
+}
+
 std::string_view Word(std::string_view s) noexcept {
     const auto end = s.find(' ');
     return end == std::string_view::npos ? s : s.substr(0, end);
@@ -217,16 +230,21 @@ Reaction ParseReaction(std::string_view word) noexcept {
     return Reaction::None;
 }
 
-std::optional<Line> ParseLine(std::string_view line) {
-    // "[12:34:56.789] [ 1234] [I] [View] START ...": the time, the thread and the level come first
-    line = line.substr(0, line.find_last_not_of("\r\n") + 1);
-    for (int i = 0; i < 3; ++i) {
-        if (!line.starts_with('[')) return std::nullopt;
-        const auto close = line.find(']');
-        if (close == std::string_view::npos || close + 2 > line.size()) return std::nullopt;
-        line.remove_prefix(close + 1);
-        if (!Take(line, " ")) return std::nullopt;
+std::optional<int> ParseKey(std::string_view line) {
+    if (!TakeHead(line)) return std::nullopt;
+    int key = 0;
+    if (Take(line, "[Touch] settings: key=0x")) {
+        const std::string_view hex = Word(line);
+        std::from_chars(hex.data(), hex.data() + hex.size(), key, 16);
+    } else if (Take(line, "[Keys] open=")) {
+        const std::string_view number = Word(line);
+        std::from_chars(number.data(), number.data() + number.size(), key);
     }
+    return key > 0 && key < 256 ? std::optional(key) : std::nullopt;
+}
+
+std::optional<Line> ParseLine(std::string_view line) {
+    if (!TakeHead(line)) return std::nullopt;
     if (Take(line, "[View]")) return View(line);
     if (Take(line, "[Grab]")) return Grab(line);
     if (Take(line, "[Touch]")) return Touch(line);

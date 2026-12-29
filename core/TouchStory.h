@@ -23,7 +23,7 @@ struct StorySettings {
     double quiet = 4.0;   // seconds without a new touch before the ones so far are told
 };
 
-enum class EventKind { Touch, Kiss, HandTaken, HandLetGo, HadEnough, Thrown, Undressed, Dressed, PrivacyAsked, Invited };
+enum class EventKind { Touch, Kiss, HandTaken, HandLetGo, HadEnough, Thrown, Undressed, Dressed, PrivacyAsked, Invited, PulledAway };
 
 struct Event {
     EventKind kind{};
@@ -47,6 +47,8 @@ public:
 
     std::vector<Event> Feed(const Line& line, double now);
     std::vector<Event> Tick(double now);
+    // The NPC has decided to end it, and the touch key is being pressed for them: the end that follows is theirs.
+    void PullAway(std::uint32_t npc, double now);
     std::optional<Now> Current(double now) const;
     void Reset();
 
@@ -60,6 +62,7 @@ private:
     void FlushTouches(std::vector<Event>& out);
     void FlushGarments(std::vector<Event>& out);
     std::string TouchText(const Who& who) const;
+    bool Theirs(const Who& who, double now);
 
     std::string player_ = "The player";
     StorySettings settings_;
@@ -67,6 +70,8 @@ private:
     Who view_, grab_, quick_, dresser_;
     bool self_ = false;
     std::string quickPart_;
+    std::uint32_t pulling_ = 0;
+    double pulledAt_ = -100;
     Who thrownAt_;
     double thrownTime_ = -100;
 

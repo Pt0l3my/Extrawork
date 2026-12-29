@@ -2,7 +2,7 @@
 #
 # Linux: the game-free core and its tests.    Windows (MSVC, vcpkg): the DLL as well.
 cmake_minimum_required(VERSION 3.24)
-project(TouchingYouSkyrimNet VERSION 0.1.0 LANGUAGES CXX)
+project(TouchingYouSkyrimNet VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -10,7 +10,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 add_library(bridge_core STATIC
-  core/LogTail.cpp core/Text.cpp core/TouchLog.cpp core/TouchStory.cpp)
+  core/IniFile.cpp core/IniSettings.cpp core/LogTail.cpp core/Text.cpp core/TouchLog.cpp core/TouchStory.cpp)
 target_include_directories(bridge_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 if(MSVC)
   target_compile_options(bridge_core PRIVATE /W4 /WX /permissive- /utf-8)
@@ -33,7 +33,7 @@ if(WIN32)
     NAME TouchingYouSkyrimNet
     AUTHOR "Pt0l3my"
     VERSION ${PROJECT_VERSION}
-    SOURCES plugin/TouchingYou.cpp plugin/Game.cpp plugin/SkyrimNet.cpp)
+    SOURCES plugin/TouchingYou.cpp plugin/Game.cpp plugin/OwnSettings.cpp plugin/Papyrus.cpp plugin/SkyrimNet.cpp)
   target_compile_definitions(TouchingYouSkyrimNet PRIVATE BRIDGE_VERSION="${PROJECT_VERSION}" _UNICODE UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
   target_compile_options(TouchingYouSkyrimNet PRIVATE /W4 /permissive- /utf-8 /Zc:preprocessor /EHsc)
   target_precompile_headers(TouchingYouSkyrimNet PRIVATE plugin/PCH.h)

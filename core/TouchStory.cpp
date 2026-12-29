@@ -49,6 +49,7 @@ constexpr double kGarmentQuiet = 2.5;
 constexpr double kStillTouching = 8.0;   // how long the last touch still counts as going on
 constexpr float kShortHold = 5.0F;       // a hand let go sooner than this is not worth telling
 constexpr std::size_t kMostContacts = 4;
+constexpr double kPullTime = 3.0;        // an end this soon after the NPC pulled away is their doing
 
 }  // namespace
 
@@ -190,7 +191,9 @@ std::vector<Event> Story::Feed(const Line& line, double now) {
             break;
         case LineKind::ViewEnd:
             FlushTouches(out);
-            if (view_ && line.reason == "the NPC had enough" && settings_.touches)
+            if (view_ && Theirs(view_, now)) {
+                if (settings_.touches) simple(EventKind::PulledAway, view_, view_.name + " pulls away from " + Possessive(player_) + " touch.", false, false);
+            } else if (view_ && line.reason == "the NPC had enough" && settings_.touches)
                 simple(EventKind::HadEnough, view_, view_.name + " has had enough and steps back from " + player_ + ".", false, true);
             view_ = {};
             self_ = false;
@@ -205,7 +208,9 @@ std::vector<Event> Story::Feed(const Line& line, double now) {
                        false, Strong(line.reaction));
             break;
         case LineKind::GrabEnd:
-            if (grab_ && settings_.hands) {
+            if (grab_ && Theirs(grab_, now)) {
+                if (settings_.hands) simple(EventKind::PulledAway, grab_, grab_.name + " takes their hand out of " + Possessive(player_) + ".", false, false);
+            } else if (grab_ && settings_.hands) {
                 if (line.reason == "shaken off")
                     simple(EventKind::HandLetGo, grab_, grab_.name + " pulls their hand free from " + Possessive(player_) + " grip.", false, true);
                 else if (line.reason.starts_with("grip broke"))
@@ -274,6 +279,17 @@ std::vector<Event> Story::Feed(const Line& line, double now) {
         }
     }
     return out;
+}
+
+void Story::PullAway(std::uint32_t npc, double now) {
+    pulling_ = npc;
+    pulledAt_ = now;
+}
+
+bool Story::Theirs(const Who& who, double now) {
+    const bool theirs = pulling_ != 0 && pulling_ == who.id && now - pulledAt_ < kPullTime;
+    pulling_ = 0;
+    return theirs;
 }
 
 std::vector<Event> Story::Tick(double now) {
