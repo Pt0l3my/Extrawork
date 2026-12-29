@@ -4,7 +4,7 @@
 
 plugin:
   name: "ImmersiveNudity"
-  version: "0.2.0"
+  version: "0.2.1"
   description: "What NPCs are told of the baths, washes and private moments of Immersive Nudity, who else gets to know, and whether NPCs may decide on one themselves. Children are never part of any of it, whatever is set here."
 
 schema:

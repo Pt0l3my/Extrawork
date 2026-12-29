@@ -428,7 +428,7 @@ bool Run(const Command& command, std::uint64_t uuid) {
 
 // The mod's own settings, by the names on the page; nothing while SkyrimNet has not read the page yet.
 std::optional<own::Values> ReadOwn() {
-    if (!sn::Stored(kPlugin, "modEnabled")) return std::nullopt;
+    if (!HoldsSettings(sn::Page(kPlugin))) return std::nullopt;
     constexpr std::array<std::string_view, 5> kPlaces{"Homes and inns", "Also towns", "Also wilderness", "Also dungeons", "Everywhere"};
     own::Values v = own::kStandard;
     v[own::Enabled] = sn::Switch(kPlugin, "modEnabled", true);

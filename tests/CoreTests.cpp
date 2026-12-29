@@ -47,6 +47,8 @@ void TestText() {
     SAME(Possessive("Aventus"), "Aventus'");
     SAME(PlainLine("a {b}\nc"), "a b c");
     SAME(Replace("x <i> <i>", "<i>", "<i><i>"), "x <i><i> <i><i>");
+    CHECK(!HoldsSettings("") && !HoldsSettings("{}") && !HoldsSettings(" { }\n") && !HoldsSettings("null"));
+    CHECK(HoldsSettings("{\"enabled\": true}"));
 }
 
 void TestRoutine() {

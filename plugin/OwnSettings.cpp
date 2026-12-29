@@ -37,6 +37,7 @@ bool g_playing = false;
 double g_loaded = 0;
 std::shared_ptr<Kept> g_kept;   // nullptr until the save has been asked
 std::array<bool, kSettings> g_warned{};
+bool g_told = false;
 
 // The worker's own.
 std::optional<Values> g_last;
@@ -93,6 +94,7 @@ void Apply(const Values& page) {
         if (g_kept->answers < kSettings) return;
         before = g_kept->values;
     }
+    if (!std::exchange(g_told, true)) SKSE::log::info("The page's settings of the mod are read; what you change there is set from here on");
     for (std::size_t i = 0; i < kSettings; ++i) {
         if (page[i] == before[i]) continue;
         if (!Set(i, page[i])) {

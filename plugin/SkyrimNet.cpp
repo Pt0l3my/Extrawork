@@ -124,13 +124,6 @@ std::string Setting(const char* plugin, const char* key, const char* fallback) {
     return fallback;
 }
 
-std::optional<std::string> Stored(const char* plugin, const char* key) {
-    constexpr const char* kNothing = "<no such value>";
-    std::string value = Setting(plugin, key, kNothing);
-    if (value == kNothing) return std::nullopt;
-    return value;
-}
-
 std::string Page(const char* plugin) {
     try {
         if (getPluginConfig) return getPluginConfig(plugin);
